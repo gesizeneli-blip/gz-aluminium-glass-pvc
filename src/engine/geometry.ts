@@ -178,6 +178,21 @@ export const PRESETS: Preset[] = [
     layout: { columns: [{ cells: [c('door-left')] }, { w: 600, cells: [c('fixed')] }] }
   },
   {
+    key: 'door-window-r',
+    name: 'Derë (majtas) + dritare me hapje (djathtas)',
+    layout: { columns: [{ cells: [c('door-left')] }, { w: 800, cells: [c('tilt-turn-right')] }] }
+  },
+  {
+    key: 'door-window-l',
+    name: 'Dritare me hapje (majtas) + derë (djathtas)',
+    layout: { columns: [{ w: 800, cells: [c('tilt-turn-left')] }, { cells: [c('door-right')] }] }
+  },
+  {
+    key: 'door-window-fixed-top',
+    name: 'Derë + dritare me hapje + fikse sipër (flamur)',
+    layout: { transom: { h: 400, open: 'fixed' as OpenType }, columns: [{ cells: [c('door-left')] }, { w: 800, cells: [c('tilt-turn-right')] }] }
+  },
+  {
     key: 'entrance',
     name: 'Derë hyrëse',
     layout: { columns: [{ cells: [c('door-left')] }] }

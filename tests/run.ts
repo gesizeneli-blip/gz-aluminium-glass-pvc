@@ -329,6 +329,16 @@ t('shutter-only quotation: motor on its own line', () => {
   assert.equal(noMotor.length, 1);
 });
 
+t('door + window presets', () => {
+  for (const k of ['door-window-r', 'door-window-l', 'door-window-fixed-top']) {
+    const pr = PRESETS.find((x) => x.key === k)!;
+    const g = computeGeometry(2000, 2200, pr.layout, systems.find((x) => x.id === 'kom76md')!.params);
+    assert.ok(g.cells.some((x) => x.open.startsWith('door')) && g.cells.some((x) => x.open.startsWith('tilt-turn')), k);
+    assert.ok(g.cells.every((x) => x.cw > 0 && x.ch > 0));
+  }
+  assert.ok(presetsFor('door').some((x) => x.key === 'door-window-r'));
+});
+
 t('shapes: arch semicircle, trapezoid, triangle, oval segments', () => {
   const arch = segments(1000, 1500, { type: 'arch', rise: 500 });
   assert.ok(Math.abs(arch[2].len - Math.PI * 500) < 0.5, 'semicircle arc = pi*r');
