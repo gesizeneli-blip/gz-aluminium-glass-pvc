@@ -8,7 +8,7 @@ import { buildSystemsAndProfiles, ACCESSORIES, GLASS_TYPES, LABOR_RATES } from '
 import type { WindowItem } from '../src/types';
 import { makeItems } from '../src/lib/quotation';
 import { insetPolygon, outline, segments, shapePerimeter } from '../src/engine/shapes';
-import { buildDrawing, drawingToSvg } from '../src/engine/drawing';
+import { buildDrawing, buildJoinedDrawing, drawingToSvg } from '../src/engine/drawing';
 
 let n = 0;
 const t = (name: string, fn: () => void) => { fn(); n++; console.log('ok -', name); };
@@ -358,6 +358,18 @@ t('split superluce (sketch 304 x 280)', () => {
   assert.equal(c.glass.length, 7);
   const d = buildDrawing(3040, 2800, pr.layout, sys.params, { dims: true });
   assert.ok(d.shapes.length > 10);
+});
+
+t('joined drawing (flamur): one figure', () => {
+  const params = systems.find((x) => x.id === 'kom76md')!.params;
+  const door = { W: 960, H: 2170, layout: { columns: [{ cells: [{ open: 'door-left' as any }] }] }, params, side: 'left' as const };
+  const win2 = { W: 920, H: 1420, layout: { columns: [{ cells: [{ open: 'turn-right' as any }] }] }, params, side: 'right' as const };
+  const d = buildJoinedDrawing(door, win2);
+  assert.ok(d.vb.w > 1880 && d.vb.h > 2170);
+  const rects = d.shapes.filter((x) => x.k === 'rect') as any[];
+  assert.ok(rects.some((r) => r.x === 960 && r.w === 920 && r.h === 1420 && r.y === 0), 'window sits right of the door, top aligned');
+  const svg = drawingToSvg(d);
+  assert.ok(svg.includes('2170') && svg.includes('1420') && svg.includes('1880'));
 });
 
 t('shapes: arch semicircle, trapezoid, triangle, oval segments', () => {

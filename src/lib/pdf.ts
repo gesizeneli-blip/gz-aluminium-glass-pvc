@@ -1,6 +1,6 @@
 import { getPanelData } from './panelImages';
 import { jsPDF } from 'jspdf';
-import { buildDrawing, Drawing } from '../engine/drawing';
+import { buildDrawing, buildJoinedDrawing, Drawing } from '../engine/drawing';
 import { quoteTotals, QuotationRec } from './quotation';
 import { fmtDate, num } from './format';
 
@@ -174,8 +174,12 @@ export function buildQuotationPdf(q: QuotationRec, opts: PdfOpts, showPricesOver
     );
     const uniqueGlass = [...new Set(glassLines)].slice(0, 6);
     const textLines = 3 + descLines.length + (it.calc.glass.length ? uniqueGlass.length : 0);
-    const asp = (w.width + 300) / (w.height + 300);
-    const drawH = it.motorLine ? 0 : Math.min(52, imgW / asp);
+    const jp = w.join ? q.items.findIndex((x, j) => j !== idx && !x.motorLine && x.win.join?.id === w.join!.id) : -1;
+    const joinFirst = jp > idx;
+    const joinSecond = jp >= 0 && jp < idx;
+    const pw = joinFirst ? q.items[jp].win : undefined;
+    const asp = joinFirst ? (w.width + pw!.width + 300) / (Math.max(w.height, pw!.height) + 300) : (w.width + 300) / (w.height + 300);
+    const drawH = it.motorLine || joinSecond ? 0 : Math.min(52, imgW / asp);
     const rowH = it.motorLine ? Math.max(textLines * 4.2 + 4, 18) : Math.max(drawH + 6, textLines * 4.2 + 8, 30);
     if (y + rowH > PH - 22) {
       doc.addPage();
@@ -194,7 +198,17 @@ export function buildQuotationPdf(q: QuotationRec, opts: PdfOpts, showPricesOver
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     doc.text(String(idx + 1), M + 2, y + 6);
-    if (q.showDrawings && !it.motorLine) {
+    if (q.showDrawings && joinFirst) {
+      const pi = q.items[jp];
+      const mk = (x: typeof it, side: 'left' | 'right') => ({ W: x.win.width, H: x.win.height, layout: x.win.layout, params: x.params, side, opts: { colorHex: x.colorHex, glassLabels: x.glassLabels, shape: x.win.shape, panel: x.win.panel } });
+      drawShapes(doc, buildJoinedDrawing(mk(it, w.join!.side), mk(pi, pi.win.join!.side)), M + 10, y + 3, imgW, rowH - 6);
+    } else if (joinSecond) {
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(7);
+      doc.setTextColor(95, 104, 118);
+      doc.text('Bashkangjitur (shih figurën sipër)', M + 12, y + 6);
+      doc.setTextColor(30, 38, 50);
+    } else if (q.showDrawings && !it.motorLine) {
       const d = buildDrawing(w.width, w.height, w.layout, it.params, { dims: true, colorHex: it.colorHex, glassLabels: it.glassLabels, shape: w.shape, shutter: w.shutter, nets: w.nets, panel: w.panel });
       drawShapes(doc, d, M + 10, y + 3, imgW, rowH - 6);
     }

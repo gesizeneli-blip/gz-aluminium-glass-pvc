@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import { useCatalog } from '../lib/data';
 import { calcWindow } from '../engine/calc';
+import { buildJoinedDrawing, drawingToSvg } from '../engine/drawing';
 import { computeGeometry, PRESETS, presetsFor, buildMulti, suggestSashCount, MULTI_BY_MODE, MAX_SASHES } from '../engine/geometry';
 import { GROUP_ORDER } from '../db/seed';
 import { PanelPicker } from '../components/PanelPicker';
@@ -198,6 +199,7 @@ export default function WindowEditor() {
   const [lowered, setLowered] = useState(0.3);
   const [sel, setSel] = useState('');
   const templates = useLiveQuery(() => db.templates.toArray(), []) ?? [];
+  const projWindows = useLiveQuery(() => db.windows.where('projectId').equals(projectId).toArray(), [projectId]) ?? [];
   const project = useLiveQuery(() => db.projects.get(projectId), [projectId]);
   const loaded = useRef(false);
 
@@ -258,6 +260,13 @@ export default function WindowEditor() {
   const fillsHex: Record<string, string> = {};
   Object.entries(w.fills ?? {}).forEach(([k, f]) => { fillsHex[k] = (f.color && cat.colors.find((c) => c.name === f.color)?.hex) || colorHex; });
   const selValid = sel && (/^T\d*$/.test(sel) || sel === '1-1' || w.layout.columns.some((col, ci) => col.cells.some((_, ri) => `${ci + 1}-${ri + 1}` === sel)));
+  const partner = w.join ? projWindows.find((x) => x.id !== w.id && x.join?.id === w.join!.id) : undefined;
+  const hexOf = (n: string) => cat.colors.find((c) => c.name === n)?.hex ?? '#f4f4f2';
+  const joined = w.join && partner && sys && cat.ctx.systems.get(partner.systemId) ? { partner } : null;
+  const joinedSvg = joined && w.join ? drawingToSvg(buildJoinedDrawing(
+    { W: w.width, H: w.height, layout: w.layout, params: sys!.params, side: w.join.side, opts: { colorHex: hexOf(w.color), shape: w.shape, fills: fillsHex, panel: w.panel } },
+    { W: partner!.width, H: partner!.height, layout: partner!.layout, params: cat.ctx.systems.get(partner!.systemId)!.params, side: partner!.join!.side, opts: { colorHex: hexOf(partner!.color), shape: partner!.shape, panel: partner!.panel } }
+  )) : '';
   const setFill = (key: string, on: boolean, color?: string) => {
     const f = { ...(w.fills ?? {}) };
     if (on) f[key] = color ? { color } : {}; else delete f[key];
@@ -559,6 +568,13 @@ export default function WindowEditor() {
             </details>)}
           </div>
           <div style={{ position: 'sticky', top: 8 }}>
+            {joined && (
+              <div className="card">
+                <h2>Pamja e bashkuar (flamur)</h2>
+                <div className="drawing" dangerouslySetInnerHTML={{ __html: joinedSvg }} />
+                <div className="hint">Dera dhe dritarja janë dy artikuj të bashkangjitur: {w.name} + {joined.partner.name}. Çmimi llogaritet veç për secilin.</div>
+              </div>
+            )}
             <div className="card">
               <h2>Vizatimi teknik 2D</h2>
               {sys && !sizeInvalid ? (

@@ -106,6 +106,58 @@ export function buildDrawing(W: number, H: number, layout: Layout, params: Recor
   return addShutterBox(d, W, H, sh, opts);
 }
 
+export interface JoinPart {
+  W: number;
+  H: number;
+  layout: Layout;
+  params: Record<string, number>;
+  opts?: DrawOpts;
+  side: 'left' | 'right';
+}
+
+const moveShape = (s: Shape, dx: number): Shape => {
+  if (s.k === 'rect' || s.k === 'image') return { ...s, x: s.x + dx };
+  if (s.k === 'poly') return { ...s, pts: s.pts.map((p) => [p[0] + dx, p[1]] as [number, number]) };
+  if (s.k === 'line') return { ...s, x1: s.x1 + dx, x2: s.x2 + dx };
+  return { ...s, x: s.x + dx };
+};
+
+/** Two joined items (e.g. door + attached window, flamur) drawn side by side, top aligned, as one figure. */
+export function buildJoinedDrawing(a: JoinPart, b: JoinPart, dims = true): Drawing {
+  const [L, R] = a.side === 'left' ? [a, b] : [b, a];
+  const dl = buildDrawing(L.W, L.H, L.layout, L.params, { ...(L.opts ?? {}), dims: false, hit: false, selected: undefined });
+  const dr = buildDrawing(R.W, R.H, R.layout, R.params, { ...(R.opts ?? {}), dims: false, hit: false, selected: undefined });
+  const W = L.W + R.W;
+  const H = Math.max(L.H, R.H);
+  const u = Math.max(W, H) / 600;
+  const fs = Math.max(W, H) / 42;
+  const shapes: Shape[] = [...dl.shapes, ...dr.shapes.map((s) => moveShape(s, L.W))];
+  if (dims) {
+    const ink = '#6b7280';
+    const line = (x1: number, y1: number, x2: number, y2: number) => shapes.push({ k: 'line', x1, y1, x2, y2, stroke: ink, sw: u * 0.7 });
+    const yb = H + fs * 1.6;
+    const hdim = (x0: number, x1: number, v: number, bold = false) => {
+      line(x0, yb, x1, yb);
+      line(x0, H + fs * 0.3, x0, yb + fs * 0.5);
+      line(x1, H + fs * 0.3, x1, yb + fs * 0.5);
+      shapes.push({ k: 'text', x: (x0 + x1) / 2, y: yb + fs * 1.4, s: `${Math.round(v)}`, size: fs * (bold ? 1 : 0.9), anchor: 'middle', bold });
+    };
+    hdim(0, L.W, L.W);
+    hdim(L.W, W, R.W);
+    // heights: left part on the left, right part on the right
+    const xl = -fs * 1.8;
+    line(xl, 0, xl, L.H); line(-fs * 0.3, 0, xl - fs * 0.5, 0); line(-fs * 0.3, L.H, xl - fs * 0.5, L.H);
+    shapes.push({ k: 'text', x: xl - fs * 0.6, y: L.H / 2, s: `${Math.round(L.H)}`, size: fs, anchor: 'middle', rot: -90, bold: true });
+    const xr = W + fs * 1.8;
+    line(xr, 0, xr, R.H); line(W + fs * 0.3, 0, xr + fs * 0.5, 0); line(W + fs * 0.3, R.H, xr + fs * 0.5, R.H);
+    shapes.push({ k: 'text', x: xr + fs * 1.2, y: R.H / 2, s: `${Math.round(R.H)}`, size: fs, anchor: 'middle', rot: -90, bold: true });
+  }
+  const padL = dims ? fs * 4 : fs;
+  const padR = dims ? fs * 4 : fs;
+  const padB = dims ? fs * 4.5 : fs;
+  return { shapes, vb: { x: -padL, y: -fs, w: W + padL + padR, h: H + fs + padB } };
+}
+
 /** Shutter-only picture: box + curtain with slats (roller types) or two louvered leaves (persiane), with dimensions. */
 function buildShutterOnly(W: number, H: number, sh: ShutterDef, opts: DrawOpts): Drawing {
   const persian = sh.kind === 'persian';

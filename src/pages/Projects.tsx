@@ -243,14 +243,15 @@ export function ProjectDetail() {
     if (!flamur) return;
     const n = windows.length;
     const base = defaultWindow(pid, cat, n);
+    const jid = `fl${Date.now().toString(36)}`;
     const sysId = flamur.sys || base.systemId;
     const door: WindowItem = {
-      ...base, name: 'Flamur – derë', kind: 'Derë', systemId: sysId, width: flamur.dw, height: flamur.dh, order: n,
+      ...base, join: { id: jid, side: flamur.side }, name: 'Flamur – derë', kind: 'Derë', systemId: sysId, width: flamur.dw, height: flamur.dh, order: n,
       layout: { columns: [{ cells: [{ open: flamur.side === 'left' ? 'door-left' : 'door-right' }] }] },
       notes: `Flamur: dera bashkangjitet me dritaren ${flamur.ww} × ${flamur.wh} mm.`
     };
     const win: WindowItem = {
-      ...base, name: 'Flamur – dritare', kind: 'Dritare me një krah', systemId: sysId, width: flamur.ww, height: flamur.wh, order: n + 1,
+      ...base, join: { id: jid, side: flamur.side === 'left' ? 'right' : 'left' }, name: 'Flamur – dritare', kind: 'Dritare me një krah', systemId: sysId, width: flamur.ww, height: flamur.wh, order: n + 1,
       layout: { columns: [{ cells: [{ open: flamur.side === 'left' ? 'turn-right' : 'turn-left' }] }] },
       notes: `Flamur: dritarja bashkangjitet me derën ${flamur.dw} × ${flamur.dh} mm.`
     };
