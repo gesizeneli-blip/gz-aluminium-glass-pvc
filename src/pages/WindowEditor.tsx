@@ -53,7 +53,7 @@ function LayoutEditor({
             type="checkbox"
             checked={!!layout.transom}
             onChange={(e) => set((l) => { l.transom = e.target.checked ? { h: 300, open: 'fixed' } : undefined; })}
-          /> Pjesë e sipërme e plotë (tranzom) mbi të gjitha kolonat
+          /> Superluce (pjesë e sipërme e plotë) mbi të gjitha kolonat
         </label>
         {layout.transom && (
           <div className="row" style={{ marginTop: 8, alignItems: 'flex-end' }}>
@@ -538,7 +538,7 @@ export default function WindowEditor() {
                   {selValid ? (
                     <div>
                       <div className="row sp" style={{ marginBottom: 6 }}>
-                        <b>Pjesa e zgjedhur: {sel === 'T' ? 'sipër (tranzom)' : sel}</b>
+                        <b>Pjesa e zgjedhur: {sel === 'T' ? 'sipër (superluce)' : sel}</b>
                         <button className="btn sm" onClick={() => setSel('')}>✕</button>
                       </div>
                       <div className="row" style={{ gap: 6, marginBottom: 8 }}>

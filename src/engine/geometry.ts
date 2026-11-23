@@ -178,6 +178,26 @@ export const PRESETS: Preset[] = [
     layout: { columns: [{ cells: [c('door-left')] }, { w: 600, cells: [c('fixed')] }] }
   },
   {
+    key: 'superluce-fixed',
+    name: 'Superluce fikse + dritare me hapje',
+    layout: { transom: { h: 400, open: 'fixed' as OpenType }, columns: [{ cells: [c('tilt-turn-right')] }] }
+  },
+  {
+    key: 'superluce-tilt',
+    name: 'Superluce me anim + dritare me hapje',
+    layout: { transom: { h: 400, open: 'tilt' as OpenType }, columns: [{ cells: [c('tilt-turn-right')] }] }
+  },
+  {
+    key: 'superluce-2',
+    name: 'Superluce fikse + dy krahë me hapje',
+    layout: { transom: { h: 400, open: 'fixed' as OpenType }, columns: [{ cells: [c('tilt-turn-left')] }, { cells: [c('turn-right')] }] }
+  },
+  {
+    key: 'superluce-door',
+    name: 'Superluce fikse + derë',
+    layout: { transom: { h: 400, open: 'fixed' as OpenType }, columns: [{ cells: [c('door-left')] }] }
+  },
+  {
     key: 'door-window-r',
     name: 'Derë (majtas) + dritare me hapje (djathtas)',
     layout: { columns: [{ cells: [c('door-left')] }, { w: 800, cells: [c('tilt-turn-right')] }] }
@@ -189,7 +209,7 @@ export const PRESETS: Preset[] = [
   },
   {
     key: 'door-window-fixed-top',
-    name: 'Derë + dritare me hapje + fikse sipër (flamur)',
+    name: 'Derë + dritare me hapje + superluce fikse (flamur)',
     layout: { transom: { h: 400, open: 'fixed' as OpenType }, columns: [{ cells: [c('door-left')] }, { w: 800, cells: [c('tilt-turn-right')] }] }
   },
   {

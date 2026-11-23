@@ -337,6 +337,11 @@ t('door + window presets', () => {
     assert.ok(g.cells.every((x) => x.cw > 0 && x.ch > 0));
   }
   assert.ok(presetsFor('door').some((x) => x.key === 'door-window-r'));
+  for (const k of ['superluce-fixed', 'superluce-tilt', 'superluce-2', 'superluce-door']) {
+    const pr = PRESETS.find((x) => x.key === k)!;
+    const g = computeGeometry(1200, 1800, pr.layout, systems.find((x) => x.id === 'kom76md')!.params);
+    assert.ok(g.cells.some((x) => x.key === 'T') && g.cells.every((x) => x.cw > 0 && x.ch > 0), k);
+  }
 });
 
 t('shapes: arch semicircle, trapezoid, triangle, oval segments', () => {
