@@ -4,7 +4,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import { useCatalog } from '../lib/data';
 import { calcWindow, sumCalcs } from '../engine/calc';
-import { Field, Modal, Stat, Tabs, confirmDo } from '../components/ui';
+import { Field, Modal, NumInput, Stat, Tabs, confirmDo } from '../components/ui';
+import { defaultWindow } from './WindowEditor';
 import { Client, PROJECT_STATUSES, Project, ProjectStatus, WindowItem } from '../types';
 import { fmtDate, money, num, todayISO } from '../lib/format';
 import { snapshotQuotation, nextNumber } from '../lib/quotation';
@@ -218,6 +219,7 @@ export function ProjectDetail() {
   const [draft, setDraft] = useState<Project | null>(null);
   const [move, setMove] = useState<WindowItem | null>(null);
   const [preview, setPreview] = useState<number | null>(null);
+  const [flamur, setFlamur] = useState<null | { sys: string; side: 'left' | 'right'; dw: number; dh: number; ww: number; wh: number }>(null);
 
   const calcs = useMemo(() => (cat.ready ? windows.map((w) => ({ w, c: calcWindow(w, cat.ctx) })) : []), [windows, cat.ready, cat.ctx]);
   const tot = useMemo(() => sumCalcs(calcs.map((x) => x.c)), [calcs]);
@@ -236,6 +238,26 @@ export function ProjectDetail() {
     await db.windows.add({ ...JSON.parse(JSON.stringify(rest)), name: `${w.name} (kopje)`, order: windows.length });
   };
 
+  /** Flamur: a door with a shorter window attached beside it -> two joined items (L shape) */
+  const createFlamur = async () => {
+    if (!flamur) return;
+    const n = windows.length;
+    const base = defaultWindow(pid, cat, n);
+    const sysId = flamur.sys || base.systemId;
+    const door: WindowItem = {
+      ...base, name: 'Flamur – derë', kind: 'Derë', systemId: sysId, width: flamur.dw, height: flamur.dh, order: n,
+      layout: { columns: [{ cells: [{ open: flamur.side === 'left' ? 'door-left' : 'door-right' }] }] },
+      notes: `Flamur: dera bashkangjitet me dritaren ${flamur.ww} × ${flamur.wh} mm.`
+    };
+    const win: WindowItem = {
+      ...base, name: 'Flamur – dritare', kind: 'Dritare me një krah', systemId: sysId, width: flamur.ww, height: flamur.wh, order: n + 1,
+      layout: { columns: [{ cells: [{ open: flamur.side === 'left' ? 'turn-right' : 'turn-left' }] }] },
+      notes: `Flamur: dritarja bashkangjitet me derën ${flamur.dw} × ${flamur.dh} mm.`
+    };
+    await db.windows.bulkAdd([door, win]);
+    setFlamur(null);
+  };
+
   const createQuote = async () => {
     if (!windows.length) return alert('Shto të paktën një dritare në projekt.');
     const existing = (await db.quotations.toArray()).map((q) => q.number);
@@ -250,7 +272,34 @@ export function ProjectDetail() {
         <div className="row"><Link to="/projects" className="btn sm">← Projektet</Link><h1 style={{ margin: 0 }}>{project.name}</h1></div>
         <div className="row">
           <button className="btn gold" onClick={() => nav(`/projects/${pid}/window/new`)}>+ Dritare / derë</button>
+          <button className="btn" onClick={() => setFlamur({ sys: '', side: 'left', dw: 960, dh: 2170, ww: 920, wh: 1420 })}>+ Flamur (derë + dritare)</button>
           <button className="btn primary" onClick={createQuote}>Krijo ofertë</button>
+          {flamur && (
+            <Modal title="Flamur: derë + dritare e bashkangjitur" onClose={() => setFlamur(null)}>
+              <div className="grid g2">
+                <Field label="Sistemi">
+                  <select value={flamur.sys || cat.systems.find((x) => x.id === 'alu-open')?.id || ''} onChange={(e) => setFlamur({ ...flamur, sys: e.target.value })}>
+                    {cat.systems.filter((x) => x.mode === 'swing' || x.mode === 'door').map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </select>
+                </Field>
+                <Field label="Dera është">
+                  <select value={flamur.side} onChange={(e) => setFlamur({ ...flamur, side: e.target.value as 'left' | 'right' })}>
+                    <option value="left">Majtas (dritarja djathtas)</option>
+                    <option value="right">Djathtas (dritarja majtas)</option>
+                  </select>
+                </Field>
+                <Field label="Dera: gjerësia (mm)"><NumInput value={flamur.dw} min={200} onChange={(v) => setFlamur({ ...flamur, dw: v })} /></Field>
+                <Field label="Dera: lartësia (mm)"><NumInput value={flamur.dh} min={200} onChange={(v) => setFlamur({ ...flamur, dh: v })} /></Field>
+                <Field label="Dritarja: gjerësia (mm)"><NumInput value={flamur.ww} min={200} onChange={(v) => setFlamur({ ...flamur, ww: v })} /></Field>
+                <Field label="Dritarja: lartësia (mm)"><NumInput value={flamur.wh} min={200} onChange={(v) => setFlamur({ ...flamur, wh: v })} /></Field>
+              </div>
+              <div className="hint" style={{ marginTop: 8 }}>Krijohen dy artikuj të bashkangjitur në projekt (dera dhe dritarja), secili me çmimin e vet. Pastaj mund t’i ndryshosh: xhamin, ngjyrën, hapjen, panelin.</div>
+              <div className="row" style={{ marginTop: 10 }}>
+                <button className="btn primary" onClick={createFlamur}>Krijo</button>
+                <button className="btn" onClick={() => setFlamur(null)}>Anulo</button>
+              </div>
+            </Modal>
+          )}
           <button
             className="btn danger"
             onClick={async () => {
