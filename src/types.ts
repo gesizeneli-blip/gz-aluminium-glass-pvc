@@ -67,7 +67,7 @@ export interface Column {
 export interface Layout {
   columns: Column[];
   /** full-width top section (transom) above all columns; height in mm */
-  transom?: { h: number; open: OpenType };
+  transom?: { h: number; open: OpenType; /** optional split of the top section into several parts (keys T1, T2, …) */ parts?: { w?: number; open: OpenType }[] };
 }
 
 export type Scope = 'window' | 'cell' | 'sash' | 'fixed' | 'mullionV' | 'mullionH';

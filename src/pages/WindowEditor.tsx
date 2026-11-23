@@ -62,13 +62,32 @@ function LayoutEditor({
                 <NumInput value={layout.transom.h} min={50} onChange={(v) => set((l) => { l.transom!.h = v; })} />
               </Field>
             </div>
-            <div className="grow" style={{ minWidth: 190 }}>
-              <Field label="Hapja">
-                <select value={layout.transom.open} onChange={(e) => set((l) => { l.transom!.open = e.target.value as OpenType; })}>
-                  {OPEN_KEYS.map((k) => <option key={k} value={k}>{OPEN_LABELS[k]}</option>)}
+            <div style={{ width: 150 }}>
+              <Field label="Pjesë sipër">
+                <select
+                  value={layout.transom.parts?.length ?? 1}
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    set((l) => {
+                      const o = l.transom!.open;
+                      l.transom!.parts = n > 1 ? Array.from({ length: n }, () => ({ open: o })) : undefined;
+                    });
+                  }}
+                >
+                  {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
               </Field>
             </div>
+            {!layout.transom.parts && (
+              <div className="grow" style={{ minWidth: 190 }}>
+                <Field label="Hapja">
+                  <select value={layout.transom.open} onChange={(e) => set((l) => { l.transom!.open = e.target.value as OpenType; })}>
+                    {OPEN_KEYS.map((k) => <option key={k} value={k}>{OPEN_LABELS[k]}</option>)}
+                  </select>
+                </Field>
+              </div>
+            )}
+            {!layout.transom.parts && (
             <div style={{ minWidth: 150 }}>
               <Field label="Qelqi i kësaj pjese">
                 <select
@@ -84,8 +103,22 @@ function LayoutEditor({
                 </select>
               </Field>
             </div>
+            )}
           </div>
         )}
+        {layout.transom?.parts && layout.transom.parts.map((pt, pi) => (
+          <div key={pi} className="row" style={{ marginTop: 6, alignItems: 'flex-end' }}>
+            <b style={{ width: 60 }}>Sipër {pi + 1}</b>
+            <div style={{ width: 130 }}>
+              <NumInput value={pt.w} allowEmpty min={0} placeholder="auto (mm)" onChange={(v) => set((l) => { l.transom!.parts![pi].w = v > 0 ? v : undefined; })} />
+            </div>
+            <div className="grow" style={{ minWidth: 170 }}>
+              <select value={pt.open} onChange={(e) => set((l) => { l.transom!.parts![pi].open = e.target.value as OpenType; })}>
+                {OPEN_KEYS.map((k) => <option key={k} value={k}>{OPEN_LABELS[k]}</option>)}
+              </select>
+            </div>
+          </div>
+        ))}
       </div>
       {layout.columns.map((col, ci) => (
         <div key={ci} className="card" style={{ padding: 10 }}>
@@ -224,7 +257,7 @@ export default function WindowEditor() {
   const glass = cat.ctx.glass.get(w.glassId);
   const fillsHex: Record<string, string> = {};
   Object.entries(w.fills ?? {}).forEach(([k, f]) => { fillsHex[k] = (f.color && cat.colors.find((c) => c.name === f.color)?.hex) || colorHex; });
-  const selValid = sel && (sel === 'T' || sel === '1-1' || w.layout.columns.some((col, ci) => col.cells.some((_, ri) => `${ci + 1}-${ri + 1}` === sel)));
+  const selValid = sel && (/^T\d*$/.test(sel) || sel === '1-1' || w.layout.columns.some((col, ci) => col.cells.some((_, ri) => `${ci + 1}-${ri + 1}` === sel)));
   const setFill = (key: string, on: boolean, color?: string) => {
     const f = { ...(w.fills ?? {}) };
     if (on) f[key] = color ? { color } : {}; else delete f[key];
@@ -538,7 +571,7 @@ export default function WindowEditor() {
                   {selValid ? (
                     <div>
                       <div className="row sp" style={{ marginBottom: 6 }}>
-                        <b>Pjesa e zgjedhur: {sel === 'T' ? 'sipër (superluce)' : sel}</b>
+                        <b>Pjesa e zgjedhur: {/^T\d*$/.test(sel) ? `sipër (superluce${sel.length > 1 ? ' ' + sel.slice(1) : ''})` : sel}</b>
                         <button className="btn sm" onClick={() => setSel('')}>✕</button>
                       </div>
                       <div className="row" style={{ gap: 6, marginBottom: 8 }}>

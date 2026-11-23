@@ -74,7 +74,18 @@ export function computeGeometry(
   const mullV: GMullion[] = [];
   const mullH: GMullion[] = [];
   if (tr) {
-    cells.push({ key: 'T', col: 0, row: 1, x: fw, y: fw, cw: innerW, ch: trH, open: tr.open });
+    const parts = tr.parts && tr.parts.length > 1 ? tr.parts : undefined;
+    if (!parts) cells.push({ key: 'T', col: 0, row: 1, x: fw, y: fw, cw: innerW, ch: trH, open: tr.open });
+    else {
+      const td = distribute(innerW - (parts.length - 1) * mw, parts.map((p) => p.w));
+      if (td.warn) warnings.push('Gjerësitë e pjesëve të sipërme nuk përputhen me përmasën; u rregulluan proporcionalisht.');
+      let tx = fw;
+      parts.forEach((p, i) => {
+        cells.push({ key: `T${i + 1}`, col: 0, row: 1, x: tx, y: fw, cw: td.sizes[i], ch: trH, open: p.open });
+        tx += td.sizes[i];
+        if (i < parts.length - 1) { mullV.push({ x: tx, y: fw, len: trH }); tx += mw; }
+      });
+    }
     mullH.push({ x: fw, y: fw + trH, len: innerW });
   }
   let x = fw;
@@ -176,6 +187,14 @@ export const PRESETS: Preset[] = [
     key: 'balcony-fixed',
     name: 'Derë ballkoni + fikse anësore',
     layout: { columns: [{ cells: [c('door-left')] }, { w: 600, cells: [c('fixed')] }] }
+  },
+  {
+    key: 'superluce-3-sketch',
+    name: 'Superluce 3 pjesë + fikse anash + 2 krahë në mes',
+    layout: {
+      transom: { h: 640, open: 'fixed' as OpenType, parts: [{ w: 830, open: 'fixed' as OpenType }, { open: 'fixed' as OpenType }, { w: 680, open: 'fixed' as OpenType }] },
+      columns: [{ w: 710, cells: [c('fixed')] }, { cells: [c('turn-left')] }, { cells: [c('turn-right')] }, { w: 720, cells: [c('fixed')] }]
+    }
   },
   {
     key: 'superluce-fixed',

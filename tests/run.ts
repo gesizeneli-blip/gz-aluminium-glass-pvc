@@ -344,6 +344,22 @@ t('door + window presets', () => {
   }
 });
 
+t('split superluce (sketch 304 x 280)', () => {
+  const pr = PRESETS.find((x) => x.key === 'superluce-3-sketch')!;
+  const sys = systems.find((x) => x.id === 'kom76md')!;
+  const g = computeGeometry(3040, 2800, pr.layout, sys.params);
+  const tops = g.cells.filter((x) => x.key.startsWith('T'));
+  assert.equal(tops.length, 3);
+  assert.equal(g.cells.length, 7);
+  assert.ok(Math.abs(tops.reduce((a, c) => a + c.cw, 0) + 2 * sys.params.mullionW - g.innerW) < 1e-6);
+  assert.equal(g.mullV.length, 2 + 3);
+  const c = calcWindow(win({ layout: pr.layout, width: 3040, height: 2800 }), ctx());
+  assert.equal(c.errors.length, 0);
+  assert.equal(c.glass.length, 7);
+  const d = buildDrawing(3040, 2800, pr.layout, sys.params, { dims: true });
+  assert.ok(d.shapes.length > 10);
+});
+
 t('shapes: arch semicircle, trapezoid, triangle, oval segments', () => {
   const arch = segments(1000, 1500, { type: 'arch', rise: 500 });
   assert.ok(Math.abs(arch[2].len - Math.PI * 500) < 0.5, 'semicircle arc = pi*r');
