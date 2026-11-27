@@ -264,8 +264,8 @@ export default function WindowEditor() {
   const hexOf = (n: string) => cat.colors.find((c) => c.name === n)?.hex ?? '#f4f4f2';
   const joined = w.join && partner && sys && cat.ctx.systems.get(partner.systemId) ? { partner } : null;
   const joinedSvg = joined && w.join ? drawingToSvg(buildJoinedDrawing(
-    { W: w.width, H: w.height, layout: w.layout, params: sys!.params, side: w.join.side, opts: { colorHex: hexOf(w.color), shape: w.shape, fills: fillsHex, panel: w.panel } },
-    { W: partner!.width, H: partner!.height, layout: partner!.layout, params: cat.ctx.systems.get(partner!.systemId)!.params, side: partner!.join!.side, opts: { colorHex: hexOf(partner!.color), shape: partner!.shape, panel: partner!.panel } }
+    { W: w.width, H: w.height, layout: w.layout, params: sys!.params, side: w.join.side, opts: { colorHex: hexOf(w.color), shape: w.shape, fills: fillsHex, panel: w.panel, handle: w.handle } },
+    { W: partner!.width, H: partner!.height, layout: partner!.layout, params: cat.ctx.systems.get(partner!.systemId)!.params, side: partner!.join!.side, opts: { colorHex: hexOf(partner!.color), shape: partner!.shape, panel: partner!.panel, handle: partner!.handle } }
   )) : '';
   const setFill = (key: string, on: boolean, color?: string) => {
     const f = { ...(w.fills ?? {}) };
@@ -456,6 +456,19 @@ export default function WindowEditor() {
               )}
             </div>
             {sys?.panels && <PanelPicker value={w.panel} onChange={(p) => patch({ panel: p })} />}
+            {!sOnly && w.layout.columns.some((c) => c.cells.some((x) => x.open.startsWith('door'))) && (
+              <div className="card">
+                <b>Doreza e derës</b>
+                <div className="grid g2" style={{ marginTop: 6 }}>
+                  <Field label="Madhësia e dorezës (%)" hint="100 = standarde; zvogëlo për më të vogël">
+                    <NumInput value={w.handle?.size ?? 100} min={30} max={250} onChange={(v) => patch({ handle: { ...(w.handle ?? {}), size: v } })} />
+                  </Field>
+                  <Field label="Lartësia nga poshtë (mm)" hint="boshe = rreth 1000 mm">
+                    <NumInput value={w.handle?.height} allowEmpty min={0} placeholder="1000" onChange={(v) => patch({ handle: { ...(w.handle ?? {}), height: v > 0 ? v : undefined } })} />
+                  </Field>
+                </div>
+              </div>
+            )}
             {!sOnly && (
             <div className="card">
               <div className="row sp" style={{ marginBottom: 6 }}>
@@ -578,7 +591,7 @@ export default function WindowEditor() {
             <div className="card">
               <h2>Vizatimi teknik 2D</h2>
               {sys && !sizeInvalid ? (
-                <Drawing2D W={w.width} H={w.height} layout={w.layout} params={sys.params} colorHex={colorHex} glassLabels={glassLabels} showKeys shape={w.shape} shutter={w.shutter} nets={w.nets} panel={w.panel} fills={fillsHex} trims={w.trims} selected={selValid ? sel : undefined} onCell={setSel} />
+                <Drawing2D W={w.width} H={w.height} layout={w.layout} params={sys.params} colorHex={colorHex} glassLabels={glassLabels} showKeys shape={w.shape} shutter={w.shutter} nets={w.nets} panel={w.panel} handle={w.handle} fills={fillsHex} trims={w.trims} selected={selValid ? sel : undefined} onCell={setSel} />
               ) : (
                 <div className="empty">Zgjidh sistemin dhe përmasat.</div>
               )}

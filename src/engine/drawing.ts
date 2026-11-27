@@ -28,6 +28,7 @@ export interface DrawOpts {
   /** cells filled with a solid panel: cell key -> colour */
   fills?: Record<string, string>;
   trims?: TrimDef;
+  handle?: { size?: number; height?: number };
   /** editor only: invisible clickable areas on every cell + highlight of the selected one */
   hit?: boolean;
   selected?: string;
@@ -333,7 +334,7 @@ function buildWindowDrawing(W: number, H: number, layout: Layout, params: Record
       shapes.push({ k: 'rect', x: c.x, y: c.y, w: c.cw, h: c.ch, fill: frameFill, stroke: INK, sw: u * 1.2 });
       const s = Math.min(sw, c.cw / 3, c.ch / 3);
       shapes.push({ k: 'rect', x: c.x + s, y: c.y + s, w: c.cw - 2 * s, h: c.ch - 2 * s, fill: glassFill, stroke: INK, sw: u });
-      openingSymbol(shapes, c.open, c.x + s, c.y + s, c.cw - 2 * s, c.ch - 2 * s, u, fs);
+      openingSymbol(shapes, c.open, c.x + s, c.y + s, c.cw - 2 * s, c.ch - 2 * s, u, fs, opts.handle);
       if (slide) {
         // overlay offset hint
       }
@@ -410,7 +411,9 @@ function buildWindowDrawing(W: number, H: number, layout: Layout, params: Record
   return { shapes, vb: { x: -padL, y: -padT, w: W + padL + padR, h: H + padT + padB } };
 }
 
-function openingSymbol(shapes: Shape[], open: OpenType, x: number, y: number, w: number, h: number, u: number, fs: number) {
+function openingSymbol(shapes: Shape[], open: OpenType, x: number, y: number, w: number, h: number, u: number, fs0: number, handle?: { size?: number; height?: number }) {
+  const hs = Math.max(0.3, Math.min(2.5, (handle?.size ?? 100) / 100));
+  const fs = fs0 * (open.startsWith('door') ? hs : 1);
   const dash = [u * 6, u * 4];
   const stroke = '#b4232a';
   const L = (x1: number, y1: number, x2: number, y2: number, d?: number[]) =>
@@ -439,10 +442,10 @@ function openingSymbol(shapes: Shape[], open: OpenType, x: number, y: number, w:
   }
   if (open.startsWith('door')) {
     // lever handle (square rose + horizontal lever pointing into the leaf), on the tip side of the triangle
-    const hy = h > 1800 ? y + h - 1000 : y + h / 2;
+    const hy = handle?.height && handle.height > 0 ? y + h - Math.min(handle.height, h - 50) : h > 1800 ? y + h - 1000 : y + h / 2;
     const atRight = turnLeft;
     const ex = atRight ? x + w - fs * 1.1 : x + fs * 1.1;
-    const len = Math.min(fs * 4.6, w * 0.4);
+    const len = Math.min(fs * 4.6, w * 0.45);
     // square rose + lever (flat black, square section) as on the real handle
     shapes.push({ k: 'rect', x: ex - fs * 0.8, y: hy - fs * 0.8, w: fs * 1.6, h: fs * 1.6, fill: '#141414', stroke: '#000', sw: u * 0.5 });
     shapes.push({ k: 'rect', x: atRight ? ex - len : ex - fs * 0.2, y: hy - fs * 0.38, w: len + fs * 0.2, h: fs * 0.76, fill: '#141414', stroke: '#000', sw: u * 0.5 });

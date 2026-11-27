@@ -380,6 +380,18 @@ t('slim steel-look system exists with door presets', () => {
   assert.ok(Math.abs(g.cells[0].cw + g.cells[1].cw + 30 + 50 - 2340) < 1e-6);
 });
 
+t('door handle size and height are adjustable', () => {
+  const params = systems.find((x) => x.id === 'alu-slim-steel')!.params;
+  const layout = { columns: [{ cells: [{ open: 'door-left' as any }] }] };
+  const handleRects = (h?: any) => (buildDrawing(900, 2400, layout, params, { handle: h }).shapes.filter((s: any) => s.k === 'rect' && s.fill === '#141414') as any[]);
+  const big = handleRects();
+  const small = handleRects({ size: 50, height: 1100 });
+  assert.equal(big.length, 2);
+  assert.ok(Math.abs(small[0].w - big[0].w / 2) < 1e-6, 'rose is half size');
+  const yc = (r: any[]) => r[0].y + r[0].h / 2;
+  assert.ok(yc(small) < yc(big), 'higher handle sits higher (smaller y)');
+});
+
 t('shapes: arch semicircle, trapezoid, triangle, oval segments', () => {
   const arch = segments(1000, 1500, { type: 'arch', rise: 500 });
   assert.ok(Math.abs(arch[2].len - Math.PI * 500) < 0.5, 'semicircle arc = pi*r');

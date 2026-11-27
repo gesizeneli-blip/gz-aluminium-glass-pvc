@@ -200,7 +200,7 @@ export function buildQuotationPdf(q: QuotationRec, opts: PdfOpts, showPricesOver
     doc.text(String(idx + 1), M + 2, y + 6);
     if (q.showDrawings && joinFirst) {
       const pi = q.items[jp];
-      const mk = (x: typeof it, side: 'left' | 'right') => ({ W: x.win.width, H: x.win.height, layout: x.win.layout, params: x.params, side, opts: { colorHex: x.colorHex, glassLabels: x.glassLabels, shape: x.win.shape, panel: x.win.panel } });
+      const mk = (x: typeof it, side: 'left' | 'right') => ({ W: x.win.width, H: x.win.height, layout: x.win.layout, params: x.params, side, opts: { colorHex: x.colorHex, glassLabels: x.glassLabels, shape: x.win.shape, panel: x.win.panel, handle: x.win.handle } });
       drawShapes(doc, buildJoinedDrawing(mk(it, w.join!.side), mk(pi, pi.win.join!.side)), M + 10, y + 3, imgW, rowH - 6);
     } else if (joinSecond) {
       doc.setFont('helvetica', 'italic');
@@ -209,7 +209,7 @@ export function buildQuotationPdf(q: QuotationRec, opts: PdfOpts, showPricesOver
       doc.text('Bashkangjitur (shih figurën sipër)', M + 12, y + 6);
       doc.setTextColor(30, 38, 50);
     } else if (q.showDrawings && !it.motorLine) {
-      const d = buildDrawing(w.width, w.height, w.layout, it.params, { dims: true, colorHex: it.colorHex, glassLabels: it.glassLabels, shape: w.shape, shutter: w.shutter, nets: w.nets, panel: w.panel });
+      const d = buildDrawing(w.width, w.height, w.layout, it.params, { dims: true, colorHex: it.colorHex, glassLabels: it.glassLabels, shape: w.shape, shutter: w.shutter, nets: w.nets, panel: w.panel, handle: w.handle, trims: w.trims, fills: Object.fromEntries(Object.keys(w.fills ?? {}).map((k) => [k, it.colorHex || '#e9ecef'])) });
       drawShapes(doc, d, M + 10, y + 3, imgW, rowH - 6);
     }
     let ty = y + 6;

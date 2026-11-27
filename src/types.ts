@@ -304,6 +304,8 @@ export interface AddonRow {
 export interface WindowItem {
   id?: number;
   projectId: number;
+  /** door handle drawing: size in % (default 100), height above the bottom in mm (default 1000) */
+  handle?: { size?: number; height?: number };
   /** joined with another item of the project (flamur: door + attached window); side = position in the joint figure */
   join?: { id: string; side: 'left' | 'right' };
   name: string;
