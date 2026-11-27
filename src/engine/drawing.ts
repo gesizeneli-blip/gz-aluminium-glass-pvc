@@ -443,8 +443,10 @@ function openingSymbol(shapes: Shape[], open: OpenType, x: number, y: number, w:
     const atRight = turnLeft;
     const ex = atRight ? x + w - fs * 1.1 : x + fs * 1.1;
     const len = Math.min(fs * 4.6, w * 0.4);
-    shapes.push({ k: 'rect', x: atRight ? ex - len : ex, y: hy - fs * 0.35, w: len, h: fs * 0.7, fill: '#141414', stroke: '#000', sw: u * 0.5 });
-    shapes.push({ k: 'rect', x: ex - fs * 0.45, y: hy - fs * 1.5, w: fs * 0.9, h: fs * 3, fill: '#141414', stroke: '#000', sw: u * 0.5 });
+    // square rose + lever (flat black, square section) as on the real handle
+    shapes.push({ k: 'rect', x: ex - fs * 0.8, y: hy - fs * 0.8, w: fs * 1.6, h: fs * 1.6, fill: '#141414', stroke: '#000', sw: u * 0.5 });
+    shapes.push({ k: 'rect', x: atRight ? ex - len : ex - fs * 0.2, y: hy - fs * 0.38, w: len + fs * 0.2, h: fs * 0.76, fill: '#141414', stroke: '#000', sw: u * 0.5 });
+    shapes.push({ k: 'rect', x: ex - fs * 0.45, y: hy - fs * 0.45, w: fs * 0.9, h: fs * 0.9, fill: '#2a2a2a', stroke: '#000', sw: u * 0.4 });
   } else if (open !== 'tilt' && !open.startsWith('slide')) {
     shapes.push({ k: 'rect', x: hx - fs * 0.2, y: y + h / 2 - fs * 0.9, w: fs * 0.4, h: fs * 1.8, fill: '#444', stroke: '#222', sw: u * 0.5 });
   }
