@@ -11,7 +11,7 @@ import { DEFAULT_CATEGORIES } from '../engine/calc';
  * Everything can be edited, duplicated or deleted in the app.
  */
 
-export const SEED_VERSION = 5;
+export const SEED_VERSION = 6;
 const uid = (p: string, n: string) => `${p}-${n}`;
 
 /** What the owner gave us as real numbers: 3 cm bottom channel, 32 cm glass handles. Everything else is 0 / to be verified. */
@@ -62,6 +62,7 @@ const SPECS: SysSpec[] = [
   { ...FR('bifold-alu', 'Palosje alumini (shinë sipër dhe poshtë)', 'Palosje (bifold)', 'fold', 'alu', 70, 45, 55, 55, 900), defaultGlass: 'g-tempered' },
   GL('bifold-glass', 'Palosje vetëm xham (shinë vetëm sipër)', 'Palosje (bifold)', 'fold', 'g-tempered10', ['track-top']),
   GL('mirror', 'Pasqyrë', 'Pasqyra', 'fixed', 'g-mirror5', [], 'Modelet e pasqyrave: shtoji te Materialet. Lustrimi i buzëve llogaritet për ml te aksesorët.'),
+  { ...FR('alu-slim-steel', 'Vetratë me profil të hollë (steel look, e zezë) – derë + fikse', 'Ndarje ambienti', 'door', 'alu', 40, 25, 30, 30, 1200, 'Profil shumë i hollë (si në foto). Përmasat e profilit janë të përafërta dhe duhen verifikuar me furnitorin; çmimet dhe aksesorët janë 0 deri t’i plotësosh.'), defaultGlass: 'g-tempered10' },
   GL('partition-glass', 'Ndarje ambienti me xham (kasë 3 cm poshtë)', 'Ndarje ambienti', 'fixed', 'g-tempered10', ['channel'], 'Kasa/kanali poshtë 3 cm (30 mm).'),
   GL('glass-door', 'Derë xhami (menteshë sipër + poshtë, dorezë 32 cm)', 'Ndarje ambienti', 'door', 'g-tempered10', [], 'Dorezat e xhamit 32 cm.'),
   GL('shower-slide', 'Kabinë dushi – Skorevel (rrëshqitëse)', 'Kabina dushi', 'slide', 'g-tempered8', ['track-top', 'track-bottom']),

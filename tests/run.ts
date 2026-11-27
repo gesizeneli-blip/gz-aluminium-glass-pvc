@@ -372,6 +372,14 @@ t('joined drawing (flamur): one figure', () => {
   assert.ok(svg.includes('2170') && svg.includes('1420') && svg.includes('1880'));
 });
 
+t('slim steel-look system exists with door presets', () => {
+  const sys = systems.find((x) => x.id === 'alu-slim-steel')!;
+  assert.ok(sys && sys.mode === 'door' && sys.params.frameW === 25);
+  const g = computeGeometry(2340, 2605, { columns: [{ w: 860, cells: [{ open: 'door-right' as any }] }, { cells: [{ open: 'fixed' as any }] }] }, sys.params);
+  assert.equal(g.cells.length, 2);
+  assert.ok(Math.abs(g.cells[0].cw + g.cells[1].cw + 30 + 50 - 2340) < 1e-6);
+});
+
 t('shapes: arch semicircle, trapezoid, triangle, oval segments', () => {
   const arch = segments(1000, 1500, { type: 'arch', rise: 500 });
   assert.ok(Math.abs(arch[2].len - Math.PI * 500) < 0.5, 'semicircle arc = pi*r');

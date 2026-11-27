@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../db';
+import { db, importProject } from '../db';
 import { useCatalog } from '../lib/data';
 import { calcWindow, sumCalcs } from '../engine/calc';
 import { Field, Modal, NumInput, Stat, Tabs, confirmDo } from '../components/ui';
@@ -64,6 +64,26 @@ export function ProjectsPage() {
         <div className="row">
           <button className="btn gold" onClick={() => { setDraft(blankProject()); setNewOpen(true); }}>+ Projekt i ri</button>
           <button className="btn" onClick={() => setClientEdit({ name: '', phone: '', email: '', address: '', notes: '' })}>+ Klient i ri</button>
+          <label className="btn" style={{ cursor: 'pointer' }}>
+            Importo projekt
+            <input
+              type="file"
+              accept=".json,application/json"
+              style={{ display: 'none' }}
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (!f) return;
+                try {
+                  const obj = JSON.parse(await f.text());
+                  const pid = await importProject(obj, (w, i, projectId) => ({ ...defaultWindow(projectId, cat, i), ...w, projectId, order: i }));
+                  nav(`/projects/${pid}`);
+                } catch (err: any) {
+                  alert(err?.message || 'Importimi dështoi.');
+                }
+              }}
+            />
+          </label>
         </div>
       </div>
       <Tabs tabs={[{ key: 'projects', label: `Projekte (${projects.length})` }, { key: 'clients', label: `Klientë (${clients.length})` }]} value={tab} onChange={setTab} />

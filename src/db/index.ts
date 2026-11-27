@@ -155,6 +155,22 @@ export async function importAll(obj: any) {
   });
 }
 
+/** Import one project (with its windows) from a JSON file { app, kind:'project', project, windows } */
+export async function importProject(obj: any, makeWindow: (partial: any, order: number, projectId: number) => any): Promise<number> {
+  if (!obj || obj.app !== 'gz-aluminium' || obj.kind !== 'project' || !obj.project || !Array.isArray(obj.windows))
+    throw new Error('Ky skedar nuk është projekt i vlefshëm për GZ Aluminium.');
+  const { id: _i, ...p } = obj.project;
+  void _i;
+  const pid = (await db.projects.add({ ...p, createdAt: Date.now() })) as number;
+  const wins = obj.windows.map((w: any, i: number) => {
+    const { id: _w, ...rest } = w;
+    void _w;
+    return makeWindow(rest, i, pid);
+  });
+  if (wins.length) await db.windows.bulkAdd(wins);
+  return pid;
+}
+
 export async function resetEverything() {
   await db.transaction('rw', TABLES.map((t) => (db as any)[t]), async () => {
     for (const t of TABLES) await (db as any)[t].clear();
