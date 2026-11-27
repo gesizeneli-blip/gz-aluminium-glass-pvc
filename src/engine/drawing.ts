@@ -417,8 +417,9 @@ function openingSymbol(shapes: Shape[], open: OpenType, x: number, y: number, w:
     shapes.push({ k: 'line', x1, y1, x2, y2, stroke, sw: u * 0.9, dash: d });
   const turnLeft = open.endsWith('left') && (open.startsWith('turn') || open.startsWith('tilt-turn') || open.startsWith('door'));
   const turnRight = open.endsWith('right') && (open.startsWith('turn') || open.startsWith('tilt-turn') || open.startsWith('door'));
-  if (turnLeft) { L(x, y + h / 2, x + w, y); L(x, y + h / 2, x + w, y + h); }
-  if (turnRight) { L(x + w, y + h / 2, x, y); L(x + w, y + h / 2, x, y + h); }
+  // the tip of the triangle is on the handle side (hinge on the opposite side)
+  if (turnLeft) { L(x + w, y + h / 2, x, y); L(x + w, y + h / 2, x, y + h); }
+  if (turnRight) { L(x, y + h / 2, x + w, y); L(x, y + h / 2, x + w, y + h); }
   if (open === 'tilt' || open.startsWith('tilt-turn')) {
     L(x, y, x + w / 2, y + h, dash);
     L(x + w, y, x + w / 2, y + h, dash);
@@ -436,7 +437,15 @@ function openingSymbol(shapes: Shape[], open: OpenType, x: number, y: number, w:
     }
     return;
   }
-  if (open !== 'tilt' && !open.startsWith('slide')) {
+  if (open.startsWith('door')) {
+    // lever handle (square rose + horizontal lever pointing into the leaf), on the tip side of the triangle
+    const hy = h > 1800 ? y + h - 1000 : y + h / 2;
+    const atRight = turnLeft;
+    const ex = atRight ? x + w - fs * 1.1 : x + fs * 1.1;
+    const len = Math.min(fs * 4.6, w * 0.4);
+    shapes.push({ k: 'rect', x: atRight ? ex - len : ex, y: hy - fs * 0.35, w: len, h: fs * 0.7, fill: '#141414', stroke: '#000', sw: u * 0.5 });
+    shapes.push({ k: 'rect', x: ex - fs * 0.45, y: hy - fs * 1.5, w: fs * 0.9, h: fs * 3, fill: '#141414', stroke: '#000', sw: u * 0.5 });
+  } else if (open !== 'tilt' && !open.startsWith('slide')) {
     shapes.push({ k: 'rect', x: hx - fs * 0.2, y: y + h / 2 - fs * 0.9, w: fs * 0.4, h: fs * 1.8, fill: '#444', stroke: '#222', sw: u * 0.5 });
   }
   if (open.startsWith('slide')) {
