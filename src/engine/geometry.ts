@@ -320,6 +320,7 @@ PRESETS.push(
   { key: 'slide-2', modes: ['slide'], name: 'Rrëshqitëse – 2 kanate të lëvizshme', layout: slidingLayout(2) },
   { key: 'slide-3', modes: ['slide'], name: 'Rrëshqitëse – 3 kanate', layout: slidingLayout(3) },
   { key: 'slide-4', modes: ['slide'], name: 'Rrëshqitëse – 4 kanate', layout: slidingLayout(4) },
+  { key: 'shower-corner', modes: ['slide'], name: 'Kabinë këndore: fikse + rrëshqitës | rrëshqitës + fikse', layout: { columns: [{ cells: [c('fixed')] }, { cells: [c('slide-left')] }, { cells: [c('slide-right')] }, { cells: [c('fixed')] }] } },
   { key: 'slide-fixed-1', modes: ['slide'], name: 'Fikse anësore + 1 e lëvizshme', layout: slidingFixedSide(1) },
   { key: 'slide-fixed-2', modes: ['slide'], name: 'Fikse anësore + 2 të lëvizshme', layout: slidingFixedSide(2) },
   { key: 'fold-3', modes: ['fold'], name: 'Palosje – 3 panele', layout: foldLayout(3) },

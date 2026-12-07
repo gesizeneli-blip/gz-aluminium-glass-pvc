@@ -115,6 +115,12 @@ async function migrateSeed() {
         await db.systems.delete(id);
       }
     }
+    const colRow = await db.settings.get('colors');
+    if (colRow && Array.isArray(colRow.value)) {
+      const names = new Set((colRow.value as any[]).map((c) => c.name));
+      const add = COLORS.filter((c) => !names.has(c.name));
+      if (add.length) await db.settings.put({ key: 'colors', value: [...colRow.value, ...add] });
+    }
     await db.settings.put({ key: 'seedVersion', value: SEED_VERSION });
   });
 }

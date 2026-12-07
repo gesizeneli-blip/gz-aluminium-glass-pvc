@@ -4,7 +4,7 @@ import { optimizeCuts } from '../src/engine/optimizer';
 import { calcWindow, CalcCtx, DEFAULT_CATEGORIES, sumCalcs } from '../src/engine/calc';
 import { PANELS } from '../src/data/panels';
 import { computeGeometry, PRESETS, presetsFor, buildMulti, suggestSashCount, matchClass } from '../src/engine/geometry';
-import { buildSystemsAndProfiles, ACCESSORIES, GLASS_TYPES, LABOR_RATES } from '../src/db/seed';
+import { buildSystemsAndProfiles, ACCESSORIES, GLASS_TYPES, LABOR_RATES, COLORS } from '../src/db/seed';
 import type { WindowItem } from '../src/types';
 import { makeItems } from '../src/lib/quotation';
 import { insetPolygon, outline, segments, shapePerimeter } from '../src/engine/shapes';
@@ -408,6 +408,26 @@ t('stair glass: parallelogram panel + standoffs', () => {
   assert.ok(std, 'standoffs row present');
   const d = buildDrawing(1000, 1000, w.layout, sys.params, { dims: true, shape });
   assert.ok(drawingToSvg(d).includes('700'));
+});
+
+t('shower cabins: corner/straight sliding and hinged with profiles', () => {
+  for (const id of ['shower-slide-frame', 'shower-corner-slide', 'shower-hinged-frame']) {
+    const sys = systems.find((x) => x.id === id)!;
+    assert.ok(sys && sys.group === 'Kabina dushi', id);
+  }
+  const corner = PRESETS.find((x) => x.key === 'shower-corner')!;
+  const cs = systems.find((x) => x.id === 'shower-corner-slide')!;
+  const g = computeGeometry(2000, 2000, corner.layout, cs.params);
+  assert.equal(g.cells.length, 4);
+  assert.ok(g.cells.every((x) => x.cw > 0));
+  const c = calcWindow(win({ systemId: 'shower-corner-slide', width: 2000, height: 2000, layout: corner.layout }), ctx());
+  assert.equal(c.errors.length, 0);
+  assert.ok(c.accessories.some((a: any) => a.accessoryId === 'shower-roller' && a.qty === 4), '2 rollers per sliding leaf');
+  const hg = presetsFor('door').find((x) => x.key === 'glass-door-fixed')!;
+  const c2 = calcWindow(win({ systemId: 'shower-hinged-frame', width: 1000, height: 2000, layout: hg.layout }), ctx());
+  assert.equal(c2.errors.length, 0);
+  assert.ok(c2.accessories.some((a: any) => a.accessoryId === 'shower-hinge' && a.qty === 2));
+  assert.ok(COLORS.some((x) => x.name.startsWith('Inoks')));
 });
 
 t('shapes: arch semicircle, trapezoid, triangle, oval segments', () => {

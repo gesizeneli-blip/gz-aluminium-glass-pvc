@@ -11,7 +11,7 @@ import { DEFAULT_CATEGORIES } from '../engine/calc';
  * Everything can be edited, duplicated or deleted in the app.
  */
 
-export const SEED_VERSION = 7;
+export const SEED_VERSION = 8;
 const uid = (p: string, n: string) => `${p}-${n}`;
 
 /** What the owner gave us as real numbers: 3 cm bottom channel, 32 cm glass handles. Everything else is 0 / to be verified. */
@@ -66,8 +66,11 @@ const SPECS: SysSpec[] = [
   GL('stair-glass', 'Xham shkalle / parapet (panele me bokulla)', 'Shkallë / parapet', 'fixed', 'g-tempered10', [], 'Paneli zgjidhet si formë “Paralelogram” te dritarja. Çmimi sipas m² të drejtkëndëshit rreth formës. Bokullat: sasia për panel ndryshohet te receta e aksesorëve.'),
   GL('partition-glass', 'Ndarje ambienti me xham (kasë 3 cm poshtë)', 'Ndarje ambienti', 'fixed', 'g-tempered10', ['channel'], 'Kasa/kanali poshtë 3 cm (30 mm).'),
   GL('glass-door', 'Derë xhami (menteshë sipër + poshtë, dorezë 32 cm)', 'Ndarje ambienti', 'door', 'g-tempered10', [], 'Dorezat e xhamit 32 cm.'),
+  { ...FR('shower-slide-frame', 'Kabinë dushi e drejtë – rrëshqitëse me profile (të zeza / inoks)', 'Kabina dushi', 'slide', 'alu', 30, 20, 25, 25, 1200, 'Kabinë e drejtë me shinë sipër dhe poshtë, 1 ose 2 kanate rrëshqitëse + fikse. Ngjyra: e zezë ose inoks. Përmasat e profileve janë të përafërta dhe duhen verifikuar.'), defaultGlass: 'g-tempered8' },
+  { ...FR('shower-corner-slide', 'Kabinë dushi këndore – rrëshqitëse me profile (të zeza / inoks)', 'Kabina dushi', 'slide', 'alu', 30, 20, 25, 25, 1200, 'Kabinë këndore: dy faqe, secila me kanat rrëshqitës + fikse. Gjerësia = faqja A + faqja B (zhvilluar), 4 pjesë: fikse, rrëshqitës, rrëshqitës, fikse. Përmasat e profileve janë të përafërta dhe duhen verifikuar.'), defaultGlass: 'g-tempered8' },
+  { ...FR('shower-hinged-frame', 'Kabinë dushi e drejtë – me derë me menteshë dhe profile (të zeza / inoks)', 'Kabina dushi', 'door', 'alu', 30, 20, 25, 25, 1000, 'Kabinë e drejtë me pjesë fikse + derë me menteshë (të zeza ose inoks), profile të zeza ose inoks. Përmasat e profileve janë të përafërta dhe duhen verifikuar.'), defaultGlass: 'g-tempered8' },
   GL('shower-slide', 'Kabinë dushi – Skorevel (rrëshqitëse)', 'Kabina dushi', 'slide', 'g-tempered8', ['track-top', 'track-bottom']),
-  GL('shower-door', 'Kabinë dushi – me derë', 'Kabina dushi', 'door', 'g-tempered8', []),
+  GL('shower-door', 'Kabinë dushi – derë me menteshë, vetëm xham (pa profile)', 'Kabina dushi', 'door', 'g-tempered8', []),
   GL('shower-fold', 'Kabinë dushi – me palosje', 'Kabina dushi', 'fold', 'g-tempered8', ['track-top']),
   GL(SHUTTER_ONLY_ID, 'Vetëm grilë / persiane (pa dritare)', 'Grila / roletë (pa dritare)', 'fixed', 'g-double', [], 'Ofertë vetëm për grila: zgjidh llojin (litar alumini / plastike / termike / persiane), motor po/jo. Çmimet: Cilësime → Punë krahu.'),
   GL('shower-fixed', 'Kabinë dushi – vetëm xham fiks', 'Kabina dushi', 'fixed', 'g-tempered8', [])
@@ -175,6 +178,9 @@ export const ACCESSORIES: Accessory[] = [
   ['seal-strip', 'Gomë / garniturë xhami', 'ml'],
   ['polish', 'Lustrim buzësh (për ml)', 'ml'],
   ['mirror-hang', 'Set varëse pasqyre', 'copë'],
+  ['shower-roller', 'Rul rrëshqitës kabine (sipër)', 'copë'],
+  ['shower-handle', 'Dorezë kabine (e zezë / inoks)', 'copë'],
+  ['shower-hinge', 'Menteshë kabine (e zezë / inoks)', 'copë'],
   ['stair-standoff', 'Bokull xhami Ø 40–50 mm (për shkallë / parapet)', 'copë']
 ].map(([id, name, unit]) => ({ id, name, unit, purchase: 0, sell: 0, stock: 0, supplier: '', notes: '' }));
 
@@ -260,6 +266,19 @@ export function buildSystemsAndProfiles(): { systems: System[]; profiles: Profil
     });
     profiles.push(...profilesFor(spec));
   }
+  const A2 = (id: string, label: string, accessoryId: string, match: AccLine['match'], qtyFormula: string): AccLine => ({ id, label, accessoryId, match, qtyFormula, enabled: true });
+  for (const id of ['shower-slide-frame', 'shower-corner-slide']) {
+    const sh = systems.find((x) => x.id === id);
+    if (sh) sh.accRecipe = [
+      A2('sh-r', 'Rrëshqitës: role (2 për kanat)', 'shower-roller', 'slide', '2'),
+      A2('sh-h', 'Rrëshqitës: dorezë', 'shower-handle', 'slide', '1')
+    ];
+  }
+  const shh = systems.find((x) => x.id === 'shower-hinged-frame');
+  if (shh) shh.accRecipe = [
+    A2('sh-m', 'Derë: menteshë', 'shower-hinge', 'door', '2'),
+    A2('sh-d', 'Derë: dorezë', 'shower-handle', 'door', '1')
+  ];
   const so = systems.find((x) => x.id === SHUTTER_ONLY_ID);
   if (so) { so.recipe = []; so.accRecipe = []; so.verified = true; so.notes = 'Sistem pa profile dhe pa xham: çmimi vjen nga grila/persianja (sipas m²) dhe motori.'; }
   return { systems, profiles };
@@ -292,7 +311,8 @@ export const COLORS: ColorDef[] = [
   { name: 'Kafe', hex: '#5b3a29' },
   { name: 'Dru dushku (Golden Oak)', hex: '#a9743c' },
   { name: 'E zezë', hex: '#1b1b1b' },
-  { name: 'Argjend natyror', hex: '#b8bcc0' }
+  { name: 'Argjend natyror', hex: '#b8bcc0' },
+  { name: 'Inoks (inox)', hex: '#c9ccd0' }
 ];
 
 export const DEFAULT_SETTINGS = {
