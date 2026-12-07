@@ -392,6 +392,24 @@ t('door handle size and height are adjustable', () => {
   assert.ok(yc(small) < yc(big), 'higher handle sits higher (smaller y)');
 });
 
+t('stair glass: parallelogram panel + standoffs', () => {
+  const sys = systems.find((x) => x.id === 'stair-glass')!;
+  assert.ok(sys && sys.mode === 'fixed');
+  const shape = { type: 'parallelogram' as const, rise: 300, lowSide: 'right' as const };
+  const pts = outline(1000, 1000, shape);
+  assert.equal(pts.length, 4);
+  assert.deepEqual(pts.map((p) => [p.x, p.y]), [[0, 700], [0, 0], [1000, 300], [1000, 1000]]);
+  const segs = segments(1000, 1000, shape);
+  assert.ok(Math.abs(segs[0].len - Math.hypot(1000, 300)) < 1e-6 && segs[1].len === 700 && segs[3].len === 700);
+  const w = win({ systemId: 'stair-glass', width: 1000, height: 1000, shape, layout: { columns: [{ cells: [{ open: 'fixed' as any }] }] } });
+  const c = calcWindow(w, ctx());
+  assert.equal(c.errors.length, 0);
+  const std = c.accessories.find((a: any) => a.accessoryId === 'stair-standoff' || /Bokull/.test(a.label || a.name || ''));
+  assert.ok(std, 'standoffs row present');
+  const d = buildDrawing(1000, 1000, w.layout, sys.params, { dims: true, shape });
+  assert.ok(drawingToSvg(d).includes('700'));
+});
+
 t('shapes: arch semicircle, trapezoid, triangle, oval segments', () => {
   const arch = segments(1000, 1500, { type: 'arch', rise: 500 });
   assert.ok(Math.abs(arch[2].len - Math.PI * 500) < 0.5, 'semicircle arc = pi*r');

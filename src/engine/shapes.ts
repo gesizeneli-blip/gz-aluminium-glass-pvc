@@ -27,6 +27,11 @@ export function normalizeShape(W: number, H: number, s: ShapeDef): { def: ShapeD
     d.lowH = clamp(lo, 100, Math.max(101, H - 50));
     d.lowSide = s.lowSide ?? 'right';
     if (d.lowH !== lo) warnings.push(`Lartësia e anës së ulët u rregullua në ${Math.round(d.lowH)} mm.`);
+  } else if (s.type === 'parallelogram') {
+    const r = s.rise && s.rise > 0 ? s.rise : Math.round(H * 0.3);
+    d.rise = clamp(r, 20, Math.max(21, H - 100));
+    d.lowSide = s.lowSide ?? 'right';
+    if (d.rise !== r) warnings.push(`Pjerrësia u rregullua në ${Math.round(d.rise)} mm.`);
   } else if (s.type === 'triangle') {
     d.apex = clamp(s.apex ?? 50, 0, 100);
   }
@@ -54,6 +59,13 @@ export function outline(W: number, H: number, s: ShapeDef, steps = 48): Pt[] {
       return def.lowSide === 'left'
         ? [{ x: 0, y: H }, { x: 0, y: H - lo }, { x: W, y: 0 }, { x: W, y: H }]
         : [{ x: 0, y: H }, { x: 0, y: 0 }, { x: W, y: H - lo }, { x: W, y: H }];
+    }
+    case 'parallelogram': {
+      const r = def.rise!;
+      // vertical sides of height H - r; top and bottom edges parallel and sloped
+      return def.lowSide === 'left'
+        ? [{ x: 0, y: H }, { x: 0, y: r }, { x: W, y: 0 }, { x: W, y: H - r }]
+        : [{ x: 0, y: H - r }, { x: 0, y: 0 }, { x: W, y: r }, { x: W, y: H }];
     }
     case 'triangle': {
       const a = (W * (def.apex ?? 50)) / 100;
@@ -92,6 +104,11 @@ export function segments(W: number, H: number, s: ShapeDef): Seg[] {
       const left = def.lowSide === 'left' ? lo : H;
       const right = def.lowSide === 'left' ? H : lo;
       return [L('baza', W), L('ana majtas', left), L('ana e pjerrët', slope), L('ana djathtas', right)];
+    }
+    case 'parallelogram': {
+      const r = def.rise!;
+      const slope = Math.hypot(W, r);
+      return [L('baza (e pjerrët)', slope), L('ana majtas', H - r), L('sipër (e pjerrët)', slope), L('ana djathtas', H - r)];
     }
     case 'triangle': {
       const a = (W * (def.apex ?? 50)) / 100;

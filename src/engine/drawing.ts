@@ -85,6 +85,18 @@ function buildShapedDrawing(W: number, H: number, shape: ShapeDef, params: Recor
       const xx = onLeft ? xl - fs * 3.2 : xr;
       dl(xx, H - lo, xx, H);
       shapes.push({ k: 'text', x: onLeft ? xx - fs * 0.5 : xx + fs * 0.9, y: H - lo / 2, s: `${lo}`, size: fs * 0.8, anchor: 'middle', rot: -90 });
+    } else if (shape.type === 'parallelogram') {
+      const nd = normalizeShape(W, H, shape).def;
+      const side = Math.round(H - (nd.rise ?? 0));
+      const onLeft = nd.lowSide === 'left';
+      // vertical side lengths, one on each side
+      for (const left of [true, false]) {
+        const lowSide = onLeft ? left : !left;
+        const top = lowSide ? (nd.rise ?? 0) : 0;
+        const xx = left ? xl - fs * 3.2 : xr;
+        dl(xx, top, xx, top + side);
+        shapes.push({ k: 'text', x: left ? xx - fs * 0.5 : xx + fs * 0.9, y: top + side / 2, s: `${side}`, size: fs * 0.8, anchor: 'middle', rot: -90 });
+      }
     } else if (shape.type === 'triangle') {
       const a = (W * (normalizeShape(W, H, shape).def.apex ?? 50)) / 100;
       const yt = -fs * 1.6;

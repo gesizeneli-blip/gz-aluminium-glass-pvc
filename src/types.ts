@@ -35,20 +35,22 @@ export const OPEN_LABELS: Record<OpenType, string> = {
   'fold-right': 'Palosje (mbledhje djathtas)'
 };
 
-export type ShapeType = 'rect' | 'arch' | 'trapezoid' | 'triangle' | 'oval';
+export type ShapeType = 'rect' | 'arch' | 'trapezoid' | 'parallelogram' | 'triangle' | 'oval';
 export const SHAPE_LABELS: Record<ShapeType, string> = {
   rect: 'Drejtkëndësh (standard)',
   arch: 'Hark (sipër i harkuar)',
   trapezoid: 'Trapez / pjerrët',
+  parallelogram: 'Paralelogram (shkallë: sipër dhe poshtë të pjerrëta)',
   triangle: 'Trekëndësh',
   oval: 'Rrethore / ovale'
 };
 export interface ShapeDef {
   type: ShapeType;
-  /** arch: rise of the arch in mm */
+  /** arch: rise of the arch in mm; parallelogram: height difference between the two vertical sides */
   rise?: number;
   /** trapezoid: height of the lower side in mm */
   lowH?: number;
+  /** trapezoid / parallelogram: which side is lower */
   lowSide?: 'left' | 'right';
   /** triangle: apex position, % of width from the left */
   apex?: number;

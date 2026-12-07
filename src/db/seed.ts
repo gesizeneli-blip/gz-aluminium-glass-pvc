@@ -11,7 +11,7 @@ import { DEFAULT_CATEGORIES } from '../engine/calc';
  * Everything can be edited, duplicated or deleted in the app.
  */
 
-export const SEED_VERSION = 6;
+export const SEED_VERSION = 7;
 const uid = (p: string, n: string) => `${p}-${n}`;
 
 /** What the owner gave us as real numbers: 3 cm bottom channel, 32 cm glass handles. Everything else is 0 / to be verified. */
@@ -44,7 +44,7 @@ const FR = (id: string, name: string, group: string, mode: SystemMode, material:
 const GL = (id: string, name: string, group: string, mode: SystemMode, glass: string, lines: SysSpec['glassLines'], note = ''): SysSpec =>
   ({ id, name, group, mode, material: 'glass', kind: 'glass', depth: CHANNEL_MM, frameW: 0, sashW: 0, mullionW: 0, defaultGlass: glass, glassLines: lines, note });
 
-export const GROUP_ORDER = ['Dyer të jashtme', 'Alumin i thjeshtë', 'Alumil', 'PVC', 'Palosje (bifold)', 'Pasqyra', 'Ndarje ambienti', 'Kabina dushi', 'Grila / roletë (pa dritare)'];
+export const GROUP_ORDER = ['Dyer të jashtme', 'Alumin i thjeshtë', 'Alumil', 'PVC', 'Palosje (bifold)', 'Pasqyra', 'Ndarje ambienti', 'Kabina dushi', 'Shkallë / parapet', 'Grila / roletë (pa dritare)'];
 
 const SPECS: SysSpec[] = [
   { ...FR('door-ext-alu', 'Derë e jashtme alumini (me panel)', 'Dyer të jashtme', 'door', 'alu', 70, 60, 80, 80, 0, 'Paneli (modeli) zgjidhet te dritarja. Çmimi i panelit sipas serisë: Cilësime → Punë krahu.'), panels: true },
@@ -63,6 +63,7 @@ const SPECS: SysSpec[] = [
   GL('bifold-glass', 'Palosje vetëm xham (shinë vetëm sipër)', 'Palosje (bifold)', 'fold', 'g-tempered10', ['track-top']),
   GL('mirror', 'Pasqyrë', 'Pasqyra', 'fixed', 'g-mirror5', [], 'Modelet e pasqyrave: shtoji te Materialet. Lustrimi i buzëve llogaritet për ml te aksesorët.'),
   { ...FR('alu-slim-steel', 'Vetratë me profil të hollë (steel look, e zezë) – derë + fikse', 'Ndarje ambienti', 'door', 'alu', 40, 25, 30, 30, 1200, 'Profil shumë i hollë (si në foto). Përmasat e profilit janë të përafërta dhe duhen verifikuar me furnitorin; çmimet dhe aksesorët janë 0 deri t’i plotësosh.'), defaultGlass: 'g-tempered10' },
+  GL('stair-glass', 'Xham shkalle / parapet (panele me bokulla)', 'Shkallë / parapet', 'fixed', 'g-tempered10', [], 'Paneli zgjidhet si formë “Paralelogram” te dritarja. Çmimi sipas m² të drejtkëndëshit rreth formës. Bokullat: sasia për panel ndryshohet te receta e aksesorëve.'),
   GL('partition-glass', 'Ndarje ambienti me xham (kasë 3 cm poshtë)', 'Ndarje ambienti', 'fixed', 'g-tempered10', ['channel'], 'Kasa/kanali poshtë 3 cm (30 mm).'),
   GL('glass-door', 'Derë xhami (menteshë sipër + poshtë, dorezë 32 cm)', 'Ndarje ambienti', 'door', 'g-tempered10', [], 'Dorezat e xhamit 32 cm.'),
   GL('shower-slide', 'Kabinë dushi – Skorevel (rrëshqitëse)', 'Kabina dushi', 'slide', 'g-tempered8', ['track-top', 'track-bottom']),
@@ -173,7 +174,8 @@ export const ACCESSORIES: Accessory[] = [
   ['fold-lock', 'Mbyllës palosjeje', 'copë'],
   ['seal-strip', 'Gomë / garniturë xhami', 'ml'],
   ['polish', 'Lustrim buzësh (për ml)', 'ml'],
-  ['mirror-hang', 'Set varëse pasqyre', 'copë']
+  ['mirror-hang', 'Set varëse pasqyre', 'copë'],
+  ['stair-standoff', 'Bokull xhami Ø 40–50 mm (për shkallë / parapet)', 'copë']
 ].map(([id, name, unit]) => ({ id, name, unit, purchase: 0, sell: 0, stock: 0, supplier: '', notes: '' }));
 
 function accRecipeFor(spec: SysSpec): AccLine[] {
@@ -185,6 +187,12 @@ function accRecipeFor(spec: SysSpec): AccLine[] {
       return [
         A('m-p', 'Lustrim buzësh (ml)', 'polish', 'window', '2*(W+H)/1000'),
         A('m-h', 'Set varëse', 'mirror-hang', 'window', '1')
+      ];
+    }
+    if (spec.id === 'stair-glass') {
+      return [
+        A('s-b', 'Bokulla (mbajtëse xhami) për panel – ndrysho sasinë sipas nevojës', 'stair-standoff', 'window', '4'),
+        A('s-p', 'Lustrim buzësh (ml)', 'polish', 'window', '2*(W+H)/1000')
       ];
     }
     const out: AccLine[] = [

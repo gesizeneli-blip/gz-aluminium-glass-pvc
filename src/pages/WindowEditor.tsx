@@ -419,6 +419,7 @@ export default function WindowEditor() {
                       const base = { type: t } as NonNullable<WindowItem['shape']>;
                       if (t === 'arch') base.rise = Math.round(Math.min(w.width / 2, w.height - 100));
                       if (t === 'trapezoid') { base.lowH = Math.round(w.height / 2); base.lowSide = 'right'; }
+                      if (t === 'parallelogram') { base.rise = Math.round(w.height * 0.3); base.lowSide = 'right'; }
                       if (t === 'triangle') base.apex = 50;
                       patch({ shape: base, kind: SHAPE_LABELS[t] });
                     }}
@@ -435,6 +436,18 @@ export default function WindowEditor() {
                   <>
                     <Field label="Lartësia e anës së ulët (mm)" hint={`Lartësia ${w.height} mm është ana e lartë`}>
                       <NumInput value={w.shape.lowH} min={100} onChange={(v) => patch({ shape: { ...w.shape!, lowH: v } })} />
+                    </Field>
+                    <Field label="Ana e ulët">
+                      <select value={w.shape.lowSide ?? 'right'} onChange={(e) => patch({ shape: { ...w.shape!, lowSide: e.target.value as 'left' | 'right' } })}>
+                        <option value="left">Majtas</option><option value="right">Djathtas</option>
+                      </select>
+                    </Field>
+                  </>
+                )}
+                {w.shape?.type === 'parallelogram' && (
+                  <>
+                    <Field label="Pjerrësia (diferenca e lartësisë, mm)" hint={`Lartësia totale ${w.height} mm; anët vertikale = ${Math.round(w.height - (w.shape.rise ?? 0))} mm`}>
+                      <NumInput value={w.shape.rise} min={20} onChange={(v) => patch({ shape: { ...w.shape!, rise: v } })} />
                     </Field>
                     <Field label="Ana e ulët">
                       <select value={w.shape.lowSide ?? 'right'} onChange={(e) => patch({ shape: { ...w.shape!, lowSide: e.target.value as 'left' | 'right' } })}>
