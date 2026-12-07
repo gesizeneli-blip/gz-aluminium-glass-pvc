@@ -115,6 +115,11 @@ async function migrateSeed() {
         await db.systems.delete(id);
       }
     }
+    // systems saved by an earlier seed version: add the slim drawing flag
+    for (const id of ['shower-slide-frame', 'shower-corner-slide', 'shower-hinged-frame']) {
+      const sx = await db.systems.get(id);
+      if (sx && sx.params.slimDraw !== 1) await db.systems.update(id, { params: { ...sx.params, slimDraw: 1 } });
+    }
     const colRow = await db.settings.get('colors');
     if (colRow && Array.isArray(colRow.value)) {
       const names = new Set((colRow.value as any[]).map((c) => c.name));

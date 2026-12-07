@@ -11,7 +11,7 @@ import { DEFAULT_CATEGORIES } from '../engine/calc';
  * Everything can be edited, duplicated or deleted in the app.
  */
 
-export const SEED_VERSION = 8;
+export const SEED_VERSION = 9;
 const uid = (p: string, n: string) => `${p}-${n}`;
 
 /** What the owner gave us as real numbers: 3 cm bottom channel, 32 cm glass handles. Everything else is 0 / to be verified. */
