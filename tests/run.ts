@@ -428,6 +428,11 @@ t('shower cabins: corner/straight sliding and hinged with profiles', () => {
   assert.equal(c2.errors.length, 0);
   assert.ok(c2.accessories.some((a: any) => a.accessoryId === 'shower-hinge' && a.qty === 2));
   assert.ok(COLORS.some((x) => x.name.startsWith('Inoks')));
+  assert.equal(cs.params.slimDraw, 1);
+  const svg = drawingToSvg(buildDrawing(2000, 2000, corner.layout, cs.params, { dims: true }));
+  assert.ok(svg.includes('2000') && svg.includes('#c9ccd0'), 'slim shower drawing with rollers');
+  const door = drawingToSvg(buildDrawing(1200, 2000, hg.layout, systems.find((x) => x.id === 'shower-hinged-frame')!.params, { dims: true }));
+  assert.ok(door.includes('stroke-dasharray'), 'swing hint');
 });
 
 t('shapes: arch semicircle, trapezoid, triangle, oval segments', () => {

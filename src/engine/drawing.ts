@@ -114,6 +114,7 @@ function buildShapedDrawing(W: number, H: number, shape: ShapeDef, params: Recor
 export function buildDrawing(W: number, H: number, layout: Layout, params: Record<string, number>, opts: DrawOpts = {}): Drawing {
   const sh = opts.shutter;
   if (sh?.only) return buildShutterOnly(W, H, sh, opts);
+  if (params.slimDraw === 1 && !isShaped(opts.shape)) return buildSlimDrawing(W, H, layout, params, opts);
   const d = buildWindowDrawing(W, H, layout, params, opts);
   if (!sh?.enabled || !(sh.boxH > 0)) return d;
   return addShutterBox(d, W, H, sh, opts);
@@ -169,6 +170,81 @@ export function buildJoinedDrawing(a: JoinPart, b: JoinPart, dims = true): Drawi
   const padR = dims ? fs * 4 : fs;
   const padB = dims ? fs * 4.5 : fs;
   return { shapes, vb: { x: -padL, y: -fs, w: W + padL + padR, h: H + fs + padB } };
+}
+
+/** Slim look for shower cabins: thin dark frames, top rail with rollers (sliding), hinge blocks and bar handle (hinged). */
+function buildSlimDrawing(W: number, H: number, layout: Layout, params: Record<string, number>, opts: DrawOpts): Drawing {
+  const g = computeGeometry(W, H, layout, params);
+  const big = Math.max(W, H);
+  const u = big / 600;
+  const fs = big / 42;
+  const col = opts.colorHex || '#1b1b1b';
+  const out: Shape[] = [];
+  const t = fs * 0.28; // thin profile line
+  const railH = fs * 0.8;
+  const hasSlide = g.cells.some((c) => c.open.startsWith('slide'));
+  // glass panels
+  for (const c of g.cells) {
+    const fill = opts.fills?.[c.key] ?? GLASS_BLUE;
+    const x = c.x - params.frameW * 0.2, y = c.y - params.frameW * 0.2;
+    out.push({ k: 'rect', x, y, w: c.cw + params.frameW * 0.4, h: c.ch + params.frameW * 0.4, fill, stroke: col, sw: t });
+    const lab = opts.glassLabels?.[c.key];
+    if (lab) out.push({ k: 'text', x: c.x + c.cw / 2, y: c.y + c.ch / 2 + fs * 0.3, s: lab, size: fs * 0.62, anchor: 'middle', fill: '#27425f' });
+  }
+  // outer frame + rails
+  out.push({ k: 'rect', x: 0, y: 0, w: W, h: H, fill: 'none', stroke: col, sw: t * 2.2 });
+  out.push({ k: 'rect', x: 0, y: 0, w: W, h: hasSlide ? railH : t * 3, fill: col, stroke: col, sw: 0 });
+  out.push({ k: 'rect', x: 0, y: H - (hasSlide ? railH * 0.6 : t * 3), w: W, h: hasSlide ? railH * 0.6 : t * 3, fill: col, stroke: col, sw: 0 });
+  // vertical posts between columns
+  for (const m of g.mullV) out.push({ k: 'rect', x: m.x, y: m.y, w: Math.max(t * 2, params.mullionW * 0.6), h: m.len, fill: col, stroke: col, sw: 0 });
+  for (const c of g.cells) {
+    const o = c.open;
+    if (o.startsWith('slide')) {
+      const left = o === 'slide-left';
+      const r = fs * 0.38;
+      for (const fx of [0.18, 0.82]) {
+        const cx = c.x + c.cw * fx;
+        const pts: [number, number][] = Array.from({ length: 16 }, (_, i) => [cx + r * Math.cos((i / 16) * Math.PI * 2), railH / 2 + r * Math.sin((i / 16) * Math.PI * 2)]);
+        out.push({ k: 'poly', pts, fill: '#c9ccd0', stroke: '#000', sw: u * 0.8 });
+      }
+      // vertical bar handle on the leading edge
+      const hx = left ? c.x + fs * 0.9 : c.x + c.cw - fs * 1.4;
+      out.push({ k: 'rect', x: hx, y: c.y + c.ch / 2 - Math.min(c.ch * 0.18, 450), w: fs * 0.5, h: Math.min(c.ch * 0.36, 900), fill: col, stroke: col, sw: 0 });
+      // arrow
+      const ay = c.y + c.ch * 0.3;
+      const x1 = left ? c.x + c.cw * 0.7 : c.x + c.cw * 0.3, x2 = left ? c.x + c.cw * 0.3 : c.x + c.cw * 0.7;
+      out.push({ k: 'line', x1, y1: ay, x2, y2: ay, stroke: '#b4232a', sw: u * 0.8 });
+      const d = left ? 1 : -1;
+      out.push({ k: 'line', x1: x2, y1: ay, x2: x2 + d * fs * 0.8, y2: ay - fs * 0.45, stroke: '#b4232a', sw: u * 0.8 });
+      out.push({ k: 'line', x1: x2, y1: ay, x2: x2 + d * fs * 0.8, y2: ay + fs * 0.45, stroke: '#b4232a', sw: u * 0.8 });
+    } else if (o.startsWith('door') || o.startsWith('turn') || o.startsWith('tilt-turn')) {
+      const hingeLeft = o.endsWith('left');
+      const hx = hingeLeft ? c.x - fs * 0.2 : c.x + c.cw - fs * 0.7;
+      for (const fy of [0.1, 0.9]) out.push({ k: 'rect', x: hx, y: c.y + c.ch * fy - fs * 0.9, w: fs * 0.9, h: fs * 1.8, fill: col, stroke: col, sw: 0 });
+      // horizontal bar handle on the free side
+      const hy = c.ch > 1800 ? c.y + c.ch - 1000 : c.y + c.ch / 2;
+      const len = c.cw * 0.55;
+      out.push({ k: 'rect', x: hingeLeft ? c.x + c.cw - len - fs * 0.6 : c.x + fs * 0.6, y: hy - fs * 0.22, w: len, h: fs * 0.44, fill: col, stroke: col, sw: 0 });
+      // swing hint
+      const fx = hingeLeft ? c.x + c.cw : c.x;
+      out.push({ k: 'line', x1: hingeLeft ? c.x : c.x + c.cw, y1: c.y, x2: fx, y2: c.y + c.ch / 2, stroke: '#b4232a', sw: u * 0.5, dash: [u * 6, u * 5] });
+      out.push({ k: 'line', x1: hingeLeft ? c.x : c.x + c.cw, y1: c.y + c.ch, x2: fx, y2: c.y + c.ch / 2, stroke: '#b4232a', sw: u * 0.5, dash: [u * 6, u * 5] });
+    }
+    if (opts.hit) out.push({ k: 'rect', x: c.x, y: c.y, w: c.cw, h: c.ch, cell: c.key });
+    if (opts.selected === c.key) out.push({ k: 'rect', x: c.x, y: c.y, w: c.cw, h: c.ch, fill: 'none', stroke: '#e11d48', sw: u * 3 });
+  }
+  if (opts.dims !== false) {
+    const ink = '#6b7280';
+    const ln = (x1: number, y1: number, x2: number, y2: number) => out.push({ k: 'line', x1, y1, x2, y2, stroke: ink, sw: u * 0.7 });
+    const yb = H + fs * 1.6;
+    ln(0, yb, W, yb); ln(0, H + fs * 0.3, 0, yb + fs * 0.5); ln(W, H + fs * 0.3, W, yb + fs * 0.5);
+    out.push({ k: 'text', x: W / 2, y: yb + fs * 1.4, s: `${Math.round(W)}`, size: fs, anchor: 'middle', bold: true });
+    const xl = -fs * 1.8;
+    ln(xl, 0, xl, H); ln(-fs * 0.3, 0, xl - fs * 0.5, 0); ln(-fs * 0.3, H, xl - fs * 0.5, H);
+    out.push({ k: 'text', x: xl - fs * 0.6, y: H / 2, s: `${Math.round(H)}`, size: fs, anchor: 'middle', rot: -90, bold: true });
+  }
+  const dm = opts.dims !== false;
+  return { shapes: out, vb: { x: -(dm ? fs * 4 : fs), y: -fs, w: W + (dm ? fs * 5 : fs * 2), h: H + fs + (dm ? fs * 4 : fs) } };
 }
 
 /** Shutter-only picture: box + curtain with slats (roller types) or two louvered leaves (persiane), with dimensions. */

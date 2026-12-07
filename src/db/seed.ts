@@ -274,6 +274,10 @@ export function buildSystemsAndProfiles(): { systems: System[]; profiles: Profil
       A2('sh-h', 'Rrëshqitës: dorezë', 'shower-handle', 'slide', '1')
     ];
   }
+  for (const id of ['shower-slide-frame', 'shower-corner-slide', 'shower-hinged-frame']) {
+    const sx = systems.find((x) => x.id === id);
+    if (sx) sx.params.slimDraw = 1;
+  }
   const shh = systems.find((x) => x.id === 'shower-hinged-frame');
   if (shh) shh.accRecipe = [
     A2('sh-m', 'Derë: menteshë', 'shower-hinge', 'door', '2'),
