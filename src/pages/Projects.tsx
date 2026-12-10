@@ -239,6 +239,7 @@ export function ProjectDetail() {
   const [draft, setDraft] = useState<Project | null>(null);
   const [move, setMove] = useState<WindowItem | null>(null);
   const [preview, setPreview] = useState<number | null>(null);
+  const [quoteOpen, setQuoteOpen] = useState<null | { sys: string }>(null);
   const [flamur, setFlamur] = useState<null | { sys: string; side: 'left' | 'right'; dw: number; dh: number; ww: number; wh: number }>(null);
 
   const calcs = useMemo(() => (cat.ready ? windows.map((w) => ({ w, c: calcWindow(w, cat.ctx) })) : []), [windows, cat.ready, cat.ctx]);
@@ -282,7 +283,11 @@ export function ProjectDetail() {
   const createQuote = async () => {
     if (!windows.length) return alert('Shto të paktën një dritare në projekt.');
     const existing = (await db.quotations.toArray()).map((q) => q.number);
-    const q = snapshotQuotation(project, windows, cat.ctx, cat.colors, cat.business, cat.quote, nextNumber(existing));
+    // optional: one system / profile type for the whole offer (only for items with the same kind of opening)
+    const ov = quoteOpen?.sys ? cat.ctx.systems.get(quoteOpen.sys) : undefined;
+    const wins = ov ? windows.map((w) => (cat.ctx.systems.get(w.systemId)?.mode === ov.mode ? { ...w, systemId: ov.id } : w)) : windows;
+    const q = snapshotQuotation(project, wins, cat.ctx, cat.colors, cat.business, cat.quote, nextNumber(existing));
+    setQuoteOpen(null);
     const qid = await db.quotations.add(q);
     nav(`/quotations/${qid}`);
   };
@@ -294,7 +299,30 @@ export function ProjectDetail() {
         <div className="row">
           <button className="btn gold" onClick={() => nav(`/projects/${pid}/window/new`)}>+ Dritare / derë</button>
           <button className="btn" onClick={() => setFlamur({ sys: '', side: 'left', dw: 960, dh: 2170, ww: 920, wh: 1420 })}>+ Flamur (derë + dritare)</button>
-          <button className="btn primary" onClick={createQuote}>Krijo ofertë</button>
+          <button className="btn primary" onClick={() => (windows.length ? setQuoteOpen({ sys: '' }) : alert('Shto të paktën një dritare në projekt.'))}>Krijo ofertë</button>
+          {quoteOpen && (
+            <Modal title="Krijo ofertë" onClose={() => setQuoteOpen(null)}>
+              <Field label="Sistemi / lloji i profilit për ofertën" hint="Zgjidh një sistem që ofertës t’i zbatohet të gjithë artikujve me të njëjtin lloj hapjeje. Artikujt e tjerë mbeten si janë. Projekti nuk ndryshon, vetëm oferta.">
+                <select value={quoteOpen.sys} onChange={(e) => setQuoteOpen({ sys: e.target.value })}>
+                  <option value="">Sipas secilit artikull (siç janë në projekt)</option>
+                  {Array.from(new Set(cat.systems.map((x) => x.group ?? 'Të tjera'))).map((g) => (
+                    <optgroup key={g} label={g}>
+                      {cat.systems.filter((x) => (x.group ?? 'Të tjera') === g).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              </Field>
+              {quoteOpen.sys && (() => {
+                const ov = cat.ctx.systems.get(quoteOpen.sys);
+                const n = windows.filter((w) => cat.ctx.systems.get(w.systemId)?.mode === ov?.mode).length;
+                return <div className="hint" style={{ marginTop: 6 }}>Zbatohet te {n} nga {windows.length} artikuj (lloji i hapjes: {ov?.mode}).</div>;
+              })()}
+              <div className="row" style={{ marginTop: 10 }}>
+                <button className="btn primary" onClick={createQuote}>Krijo ofertën</button>
+                <button className="btn" onClick={() => setQuoteOpen(null)}>Anulo</button>
+              </div>
+            </Modal>
+          )}
           {flamur && (
             <Modal title="Flamur: derë + dritare e bashkangjitur" onClose={() => setFlamur(null)}>
               <div className="grid g2">

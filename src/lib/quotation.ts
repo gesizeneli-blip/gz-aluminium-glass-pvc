@@ -16,8 +16,10 @@ export interface QItem {
   glassLabels: Record<string, string>;
   calc: Calc;
   desc: string;
-  /** separate motor line of a shutter-only item (not counted as a unit / area) */
+  /** separate line (motor, or shutter priced on its own) of an item: no drawing, not counted as a unit / area */
   motorLine?: boolean;
+  /** title of such a separate line */
+  lineTitle?: string;
   /** line total (editable while Draft). Initialised from calc.price */
   price: number;
 }
@@ -69,7 +71,6 @@ export function makeItems(windows: WindowItem[], ctx: CalcCtx, colors: ColorDef[
     for (const g of calc.glass) glassLabels[g.cell] = `${g.w}×${g.h}`;
     const { id: _id, ...rest } = w;
     void _id;
-    const motorRow = w.shutter?.only && w.pricing.method !== 'manual' ? calc.addons?.find((a) => a.label.startsWith('Motor')) : undefined;
     const item: QItem = {
       win: JSON.parse(JSON.stringify(rest)) as WindowItem,
       sysId: w.systemId,
@@ -83,30 +84,36 @@ export function makeItems(windows: WindowItem[], ctx: CalcCtx, colors: ColorDef[
       desc: itemDescription(w, calc, sys?.name ?? '?', w.color),
       price: Math.round(calc.price)
     };
-    if (!motorRow) return [item];
-    // motor goes on its own quotation line
+    const tagged = w.pricing.method !== 'manual' && w.shutter?.enabled
+      ? (calc.addons ?? []).filter((a) => a.tag === 'motor' || (a.tag === 'shutter' && !w.shutter!.only))
+      : [];
+    if (!tagged.length) return [item];
+    // shutter (and motor) go on their own quotation lines with their own price
     const q = calc.qty;
-    const mSell = motorRow.sell * q;
-    const mCost = motorRow.cost * q;
+    const sumSell = tagged.reduce((t, a) => t + a.sell * q, 0);
+    const sumCost = tagged.reduce((t, a) => t + a.cost * q, 0);
     const gridCalc: Calc = {
       ...calc,
-      addons: calc.addons!.filter((a) => a !== motorRow),
-      costs: { ...calc.costs, other: calc.costs.other - mCost, total: calc.costs.total - mCost },
-      price: calc.price - mSell,
-      profit: calc.price - mSell - (calc.costs.total - mCost)
+      addons: calc.addons!.filter((a) => !tagged.includes(a)),
+      costs: { ...calc.costs, other: calc.costs.other - sumCost, total: calc.costs.total - sumCost },
+      price: calc.price - sumSell,
+      profit: calc.price - sumSell - (calc.costs.total - sumCost)
     };
-    const motorCalc: Calc = {
-      ...calc,
-      area: 0, perimeter: 0, addons: [motorRow],
-      costs: { ...calc.costs, profiles: 0, reinforcement: 0, glass: 0, accessories: 0, gaskets: 0, labor: 0, material: 0, other: mCost, total: mCost },
-      price: mSell, profit: mSell - mCost, materialSell: 0, extrasPrice: mSell, profitPerM2: 0, profitPerUnit: (mSell - mCost) / q
-    };
-    const motorWin = JSON.parse(JSON.stringify(item.win)) as WindowItem;
-    motorWin.name = 'Motor';
-    return [
-      { ...item, calc: gridCalc, price: Math.round(calc.price - mSell) },
-      { ...item, win: motorWin, calc: motorCalc, motorLine: true, glassLabels: {}, desc: `Motor për ${item.desc.split(',')[0].toLowerCase()}`, price: Math.round(mSell) }
-    ];
+    const lines: QItem[] = tagged.map((row) => {
+      const mSell = row.sell * q;
+      const mCost = row.cost * q;
+      const lw = JSON.parse(JSON.stringify(item.win)) as WindowItem;
+      const title = row.tag === 'motor' ? 'Motor' : row.label.split(' (')[0];
+      lw.name = title;
+      const lc: Calc = {
+        ...calc,
+        area: 0, perimeter: 0, addons: [row],
+        costs: { ...calc.costs, profiles: 0, reinforcement: 0, glass: 0, accessories: 0, gaskets: 0, labor: 0, material: 0, other: mCost, total: mCost },
+        price: mSell, profit: mSell - mCost, materialSell: 0, extrasPrice: mSell, profitPerM2: 0, profitPerUnit: (mSell - mCost) / q
+      };
+      return { ...item, win: lw, calc: lc, motorLine: true, lineTitle: title, glassLabels: {}, desc: row.tag === 'motor' ? `Motor për ${item.desc.split(',')[0].toLowerCase()}` : row.label, price: Math.round(mSell) };
+    });
+    return [{ ...item, calc: gridCalc, price: Math.round(calc.price - sumSell) }, ...lines];
   });
 }
 

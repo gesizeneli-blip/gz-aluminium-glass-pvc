@@ -261,6 +261,8 @@ export interface ShutterDef {
   boxH: number;
   motor: boolean;
 }
+/** Height taken from the window by the shutter box (the entered height includes the box). */
+export const boxDeduct = (sh?: ShutterDef): number => (sh && sh.enabled && !sh.only && sh.kind !== 'persian' && sh.boxH > 0 ? sh.boxH : 0);
 export const DEFAULT_SHUTTER: ShutterDef = { enabled: true, boxH: 250, motor: true };
 
 /** Prices for the shutter / net add-ons (owner fills in; 0 by default) */
@@ -296,6 +298,8 @@ export const DEFAULT_PANEL_RATES: PanelRates = {
 };
 
 export interface AddonRow {
+  /** shutter rows are priced on their own quotation line */
+  tag?: 'shutter' | 'motor';
   label: string;
   qty: number;
   unit: string;

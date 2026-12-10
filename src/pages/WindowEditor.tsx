@@ -12,7 +12,7 @@ import { Drawing2D } from '../components/Drawing2D';
 import { Window3D } from '../components/Window3D';
 import { CalcBreakdown, CostTable } from '../components/CalcBreakdown';
 import { Field, NumInput, Tabs, Warnings, confirmDo } from '../components/ui';
-import { OPEN_LABELS, DEFAULT_SHUTTER, DEFAULT_TRIM, OpenType, PRICE_METHOD_LABELS, PriceMethod, WindowItem, Layout, SHAPE_LABELS, ShapeType, SHUTTER_KINDS, SHUTTER_KIND_LABELS, SHUTTER_ONLY_ID, ShutterKind } from '../types';
+import { OPEN_LABELS, DEFAULT_SHUTTER, DEFAULT_TRIM, OpenType, PRICE_METHOD_LABELS, PriceMethod, WindowItem, Layout, SHAPE_LABELS, ShapeType, SHUTTER_KINDS, SHUTTER_KIND_LABELS, SHUTTER_ONLY_ID, ShutterKind, boxDeduct } from '../types';
 import { isShaped, normalizeShape } from '../engine/shapes';
 import type { Catalog } from '../lib/data';
 
@@ -520,7 +520,7 @@ export default function WindowEditor() {
                     </select>
                   </Field>
                   {w.shutter.kind !== 'persian' && (
-                    <Field label="Lartësia e kutisë (mm)" hint={sOnly ? 'Kutia e grilës sipër; lartësia e dritares më lart është lartësia e grilës' : 'Kutia vendoset sipër dritares, jashtë përmasave të dritares'}>
+                    <Field label="Lartësia e kutisë (mm)" hint={sOnly ? 'Kutia e grilës sipër; lartësia e dritares më lart është lartësia e grilës' : `Kutia hiqet nga lartësia: dritarja = ${Math.max(0, Math.round(w.height - w.shutter.boxH))} mm, grila = ${Math.round(w.height)} mm`}>
                       <NumInput value={w.shutter.boxH} min={100} max={600} onChange={(v) => patch({ shutter: { ...w.shutter!, boxH: v } })} />
                     </Field>
                   )}
@@ -658,7 +658,7 @@ export default function WindowEditor() {
 
       {tab === '3d' && sys && !sizeInvalid && (
         <div className="card">
-          <Window3D W={w.width} H={w.height} layout={w.layout} params={sys.params} colorHex={colorHex} glassThickness={glass?.thickness ?? 24} shape={w.shape} shutter={w.shutter} nets={w.nets} lowered={lowered} panel={w.panel} fills={fillsHex} />
+          <Window3D W={w.width} H={w.height - boxDeduct(w.shutter)} layout={w.layout} params={sys.params} colorHex={colorHex} glassThickness={glass?.thickness ?? 24} shape={w.shape} shutter={w.shutter} nets={w.nets} lowered={lowered} panel={w.panel} fills={fillsHex} />
           {w.shutter?.enabled && (
             <Field label={`Roleta e ulur: ${Math.round(lowered * 100)}%`}>
               <input type="range" min={0} max={1} step={0.05} value={lowered} onChange={(e) => setLowered(Number(e.target.value))} />

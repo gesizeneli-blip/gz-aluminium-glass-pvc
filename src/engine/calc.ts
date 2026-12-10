@@ -17,7 +17,7 @@ import type {
 import { evaluate } from './formula';
 import { computeGeometry, isSash, matchClass, GCell, Geometry } from './geometry';
 import type { AddonRow, InfillRates, PanelRates, ShutterRates, TrimRates } from '../types';
-import { DEFAULT_INFILL_RATES, DEFAULT_PANEL_RATES, DEFAULT_SHUTTER_RATES, DEFAULT_TRIM_RATES, SHUTTER_KIND_LABELS, SHUTTER_ONLY_ID } from '../types';
+import { DEFAULT_INFILL_RATES, DEFAULT_PANEL_RATES, DEFAULT_SHUTTER_RATES, DEFAULT_TRIM_RATES, SHUTTER_KIND_LABELS, SHUTTER_ONLY_ID, boxDeduct } from '../types';
 import { isShaped, segments, shapePerimeter, normalizeShape } from './shapes';
 
 export interface CalcCtx {
@@ -95,8 +95,8 @@ export function shutterAddons(w: WindowItem, ctx: CalcCtx, geom: Geometry): Addo
     const area = Math.max(r.minArea, (w.width * w.height) / 1e6);
     const kr = (sh.kind && r.kinds?.[sh.kind]) || { costM2: r.costM2, sellM2: r.sellM2, motorCost: r.motorCost, motorSell: r.motorSell };
     const name = sh.kind ? SHUTTER_KIND_LABELS[sh.kind] : 'Roletë rrotulluese';
-    rows.push({ label: `${name} (${Math.round(w.width)}×${Math.round(w.height)} mm)`, qty: Math.round(area * 1000) / 1000, unit: 'm²', cost: area * kr.costM2, sell: area * kr.sellM2 });
-    if (sh.motor && sh.kind !== 'persian') rows.push({ label: `Motor (${name.toLowerCase()})`, qty: 1, unit: 'copë', cost: kr.motorCost, sell: kr.motorSell });
+    rows.push({ tag: 'shutter', label: `${name} (${Math.round(w.width)}×${Math.round(w.height)} mm)`, qty: Math.round(area * 1000) / 1000, unit: 'm²', cost: area * kr.costM2, sell: area * kr.sellM2 });
+    if (sh.motor && sh.kind !== 'persian') rows.push({ tag: 'motor', label: `Motor (${name.toLowerCase()})`, qty: 1, unit: 'copë', cost: kr.motorCost, sell: kr.motorSell });
   }
   if (w.panel) {
     const pr = { ...DEFAULT_PANEL_RATES, ...(ctx.panelRates ?? {}) }[w.panel.series] ?? { cost: 0, sell: 0 };
@@ -115,7 +115,8 @@ export function trimAddons(w: WindowItem, ctx: CalcCtx): AddonRow[] {
   const t = w.trims;
   if (!t) return [];
   const r: TrimRates = { ...DEFAULT_TRIM_RATES, ...(ctx.trim ?? {}) };
-  const mm = (t.top ? w.width : 0) + (t.bottom ? w.width : 0) + (t.left ? w.height : 0) + (t.right ? w.height : 0);
+  const wh = w.height - boxDeduct(w.shutter);
+  const mm = (t.top ? w.width : 0) + (t.bottom ? w.width : 0) + (t.left ? wh : 0) + (t.right ? wh : 0);
   if (mm <= 0) return [];
   const m = mm / 1000;
   return [{ label: `Fashatura (${[t.top && 'sipër', t.bottom && 'poshtë', t.left && 'majtas', t.right && 'djathtas'].filter(Boolean).join(', ')})`, qty: Math.round(m * 1000) / 1000, unit: 'ml', cost: m * r.costM, sell: m * r.sellM }];
@@ -127,7 +128,8 @@ export function calcWindow(w: WindowItem, ctx: CalcCtx): Calc {
   const errors: string[] = [];
   const warnings: string[] = [];
   const W = w.width;
-  const H = w.height;
+  const boxD = boxDeduct(w.shutter);
+  const H = w.height - boxD; // window height without the shutter box
   if (!(W > 0) || !(H > 0)) return emptyCalc(w, ['Gjerësia dhe lartësia duhet të jenë më të mëdha se 0.']);
   const qty = Math.max(1, Math.floor(w.qty || 1));
   const shaped = isShaped(w.shape);
@@ -144,6 +146,7 @@ export function calcWindow(w: WindowItem, ctx: CalcCtx): Calc {
     geom = computeGeometry(W, H, w.layout, sys.params);
     warnings.push(...geom.warnings);
   }
+  if (boxD > 0) warnings.push(`Kutia e grilës ${Math.round(boxD)} mm hiqet nga lartësia: dritarja llogaritet ${Math.round(W)} × ${Math.round(H)} mm, grila ${Math.round(W)} × ${Math.round(w.height)} mm.`);
   const area = (W * H) / 1e6;
   const perimeter = (2 * (W + H)) / 1000;
 

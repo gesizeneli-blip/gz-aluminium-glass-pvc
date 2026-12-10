@@ -216,7 +216,7 @@ export function buildQuotationPdf(q: QuotationRec, opts: PdfOpts, showPricesOver
     const tx = M + 62;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
-    doc.text(it.motorLine ? 'Motor' : `${w.name || 'Pozicion'}  -  ${w.width} × ${w.height} mm`, tx, ty);
+    doc.text(it.motorLine ? (it.lineTitle ?? 'Motor') : `${w.name || 'Pozicion'}  -  ${w.width} × ${w.height} mm`, tx, ty);
     ty += 4.6;
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);

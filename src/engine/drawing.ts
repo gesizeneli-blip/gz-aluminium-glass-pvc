@@ -1,5 +1,5 @@
 import type { Layout, OpenType, PanelChoice, ShapeDef, ShutterDef, TrimDef } from '../types';
-import { SHUTTER_KIND_LABELS } from '../types';
+import { SHUTTER_KIND_LABELS, boxDeduct } from '../types';
 import { panelUrl } from '../data/panels';
 import { computeGeometry, isSash } from './geometry';
 import { insetPolygon, isShaped, normalizeShape, outline, segments } from './shapes';
@@ -115,9 +115,10 @@ export function buildDrawing(W: number, H: number, layout: Layout, params: Recor
   const sh = opts.shutter;
   if (sh?.only) return buildShutterOnly(W, H, sh, opts);
   if (params.slimDraw === 1 && !isShaped(opts.shape)) return buildSlimDrawing(W, H, layout, params, opts);
-  const d = buildWindowDrawing(W, H, layout, params, opts);
-  if (!sh?.enabled || !(sh.boxH > 0)) return d;
-  return addShutterBox(d, W, H, sh, opts);
+  const bd = boxDeduct(sh);
+  const d = buildWindowDrawing(W, H - bd, layout, params, opts);
+  if (!sh || !bd) return d;
+  return addShutterBox(d, W, H - bd, sh, opts);
 }
 
 export interface JoinPart {

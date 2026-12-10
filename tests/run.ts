@@ -272,13 +272,20 @@ t('roller shutter + nets: drawing and pricing', () => {
   assert.equal(c1.addons!.find((a) => a.label.startsWith('Motor'))!.sell, 150);
   const net = c1.addons!.find((a) => a.label.startsWith('Rrjet'))!;
   assert.ok(net.qty > 0 && net.qty < 3);
-  assert.ok(c1.costs.total - base.costs.total > 130 + net.cost - 1e-6 && c1.price > base.price + 210, 'addons add to cost and price');
+  // the box height (250) is taken from the window: window area 2.0 x 1.25, shutter keeps 2.0 x 1.5
+  assert.ok(Math.abs(c1.area - 2.5) < 1e-9, 'window area excludes the box');
+  assert.ok(c1.price > 210 && c1.price < base.price + 210 + net.sell, 'shutter+motor added, window part smaller');
+  const wsplit = makeItems([{ ...w1, qty: 1 } as any], ctx2(), []);
+  assert.equal(wsplit.length, 3, 'window + shutter line + motor line');
+  assert.ok(wsplit[1].motorLine && wsplit[2].motorLine);
+  assert.equal(wsplit[1].price, 60); assert.equal(wsplit[2].price, 150);
+  assert.equal(wsplit[0].price + 210, Math.round(c1.price));
   // drawing: box added on top, window moved down, viewBox taller
-  const d0 = buildDrawing(2000, 1500, w0.layout, ctx().systems.get('alumil-s560')!.params, { dims: true });
+  const d0 = buildDrawing(2000, 1250, w0.layout, ctx().systems.get('alumil-s560')!.params, { dims: true });
   const d1 = buildDrawing(2000, 1500, w1.layout, ctx().systems.get('alumil-s560')!.params, { dims: true, shutter: w1.shutter, nets: w1.nets });
   assert.equal(d1.vb.h, d0.vb.h + 250);
   assert.ok(d1.shapes.length > d0.shapes.length);
-  const outer = d1.shapes.find((x) => x.k === 'rect' && x.w === 2000 && x.h === 1500) as any;
+  const outer = d1.shapes.find((x) => x.k === 'rect' && x.w === 2000 && x.h === 1250) as any;
   assert.equal(outer.y, 250, 'window starts below the box');
   assert.ok(drawingToSvg(d1).includes('Kuti roletë'));
   // disabled shutter changes nothing
